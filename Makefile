@@ -16,7 +16,7 @@ build:
 	$(UV) run tools/build.py
 
 check:
-	@echo "check: not implemented yet (T2.5)"
+	$(UV) run tools/check_skills.py
 
 test:
 	$(UV) run pytest -q

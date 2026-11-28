@@ -237,7 +237,7 @@ The *phase* column is when the agent ships (see the implementation plan).
 
 ## 5. Skill assignments
 
-The skills each agent uses: they appear in its `customize.toml` menu, and a subset is preloaded into its worker. All names below were in the user's installed skill list on 2026-11-28. Plugin skills keep their prefix (`design:`, `superpowers:`, `mcp-server-dev:`, …). `tools/check_skills.py` verifies them on each machine (§8.4).
+The skills each agent uses: they appear in its `customize.toml` menu, and a subset is preloaded into its worker. All names below were in the user's installed skill list on 2026-11-28. `check_skills.py` also accepts plugin *commands* (`commands/<name>.md`, for example `agent-sdk-dev:new-sdk-app`) and two Claude Code built-ins that have no folder on disk (`security-review`, `claude-api`). Plugin skills keep their prefix (`design:`, `superpowers:`, `mcp-server-dev:`, …). `tools/check_skills.py` verifies them on each machine (§8.4).
 
 | Agent | Menu skills | Worker preload (≤ 5) |
 |---|---|---|
