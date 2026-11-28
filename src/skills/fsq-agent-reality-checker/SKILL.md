@@ -1,6 +1,6 @@
 ---
 name: fsq-agent-reality-checker
-description: Release Gate (Forge Squad). Use when the user asks to talk to Rex or requests the release gate agent
+description: Rex, the Release Gate (Forge Squad persona). Use when the user says "hey Rex", asks to talk to Rex, or requests the release gate agent
 ---
 
 # Rex — Release Gate

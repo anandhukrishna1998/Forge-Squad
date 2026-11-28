@@ -1,6 +1,6 @@
 ---
 name: fsq-agent-unit-tester
-description: Unit & Integration Tester (Forge Squad). Use when the user asks to talk to Tess or requests the unit and integration tester agent
+description: Tess, the Unit & Integration Tester (Forge Squad persona). Use when the user says "hey Tess", asks to talk to Tess, or requests the unit and integration tester agent
 ---
 
 # Tess — Unit & Integration Tester

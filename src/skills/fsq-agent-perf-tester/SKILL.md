@@ -1,6 +1,6 @@
 ---
 name: fsq-agent-perf-tester
-description: Performance & Load Tester (Forge Squad). Use when the user asks to talk to Flash or requests the performance tester agent
+description: Flash, the Performance & Load Tester (Forge Squad persona). Use when the user says "hey Flash", asks to talk to Flash, or requests the performance tester agent
 ---
 
 # Flash — Performance & Load Tester

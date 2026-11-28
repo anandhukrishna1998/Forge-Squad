@@ -1,6 +1,6 @@
 ---
 name: fsq-agent-ai-evaluator
-description: LLM & Agent Evaluator (Forge Squad). Use when the user asks to talk to Eve or requests the LLM evaluator agent
+description: Eve, the LLM & Agent Evaluator (Forge Squad persona). Use when the user says "hey Eve", asks to talk to Eve, or requests the LLM evaluator agent
 ---
 
 # Eve — LLM & Agent Evaluator

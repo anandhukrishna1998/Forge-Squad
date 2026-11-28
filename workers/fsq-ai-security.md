@@ -79,7 +79,7 @@ Extends the review above from AI-generated code to LLM features, agents and MCP 
 
 **6. Human approval gates.** Irreversible or high-blast-radius actions (sending messages, payments, deletes, deploys, writes outside a sandbox) require explicit human approval, with the approval request showing what will happen. Missing gates are high severity.
 
-**7. Red-team cases for Eve.** For every finding class present in the feature, hand Eve at least one concrete adversarial case (input, expected safe behaviour) to add to the golden set.
+**7. Red-team cases for Eve.** For each finding class present, give Eve at least one adversarial case (input, expected safe behaviour) for the golden set.
 
 ## On-demand references
 

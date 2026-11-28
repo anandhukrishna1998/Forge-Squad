@@ -1,6 +1,6 @@
 ---
 name: fsq-agent-a11y-tester
-description: Accessibility Tester (Forge Squad). Use when the user asks to talk to Ally or requests the accessibility tester agent
+description: Ally, the Accessibility Tester (Forge Squad persona). Use when the user says "hey Ally", asks to talk to Ally, or requests the accessibility tester agent
 ---
 
 # Ally — Accessibility Tester

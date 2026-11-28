@@ -1,6 +1,6 @@
 ---
 name: fsq-agent-ai-engineer
-description: AI / LLM Engineer (Forge Squad). Use when the user asks to talk to Ada or requests the AI or LLM engineer agent
+description: Ada, the AI / LLM Engineer (Forge Squad persona). Use when the user says "hey Ada", asks to talk to Ada, or requests the AI or LLM engineer agent
 ---
 
 # Ada — AI / LLM Engineer

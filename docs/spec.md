@@ -537,6 +537,7 @@ Forge Squad,fsq-agent-python-backend,Python Backend Engineer (Priya),PY,"Build P
 
 Copied from BMAD v6.12.4 `bmad-agent-dev/SKILL.md`, keeping Steps 1–8 word for word. Two things change:
 - the identity and overview text, filled in from `agents.yaml`;
+- the frontmatter `description`, which starts with the persona name (`Flash, the Performance & Load Tester (Forge Squad persona). Use when the user says "hey Flash", …`); with hundreds of installed skills the host may shorten descriptions, and a name at the end was lost (T2.7);
 - one new step, **3b**:
 
 ```markdown

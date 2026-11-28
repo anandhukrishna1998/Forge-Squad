@@ -171,7 +171,10 @@ def validate(config: dict[str, Any], root: Path) -> list[str]:
 # ───────────────────────────── rendering ─────────────────────────────
 
 def skill_description(a: dict[str, Any]) -> str:
-    return f"{a['title']} (Forge Squad). Use when the user asks to talk to {a['name']} or requests {a['trigger']} agent"
+    # Name first: with hundreds of installed skills the host may shorten descriptions, and the persona
+    # name must survive (T2.7 finding: "hey Flash" / "hey Ally" missed with the name at the end).
+    return (f"{a['name']}, the {a['title']} (Forge Squad persona). Use when the user says \"hey {a['name']}\", "
+            f"asks to talk to {a['name']}, or requests {a['trigger']} agent")
 
 
 def render_skill_md(e: jinja2.Environment, a: dict[str, Any], expertise: bool = True) -> str:
