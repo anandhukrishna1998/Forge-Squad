@@ -100,6 +100,7 @@ This way no tooling gets written against an integration that hasn't been checked
 | `uv run _bmad/scripts/resolve_customization.py --skill <abs path to fsq-agent-python-backend> --key agent` | Returns the merged agent JSON |
 | Add `_bmad/custom/fsq-agent-python-backend.toml` with an extra principle | The principle appears in the resolved JSON; the override mechanism works |
 | `npx bmad-method@6.12.4 install --directory . --action quick-update` (spec §11.1) | `fsq` is still in the manifest, the three agents still greet, and the `_bmad/custom/` override is still present and resolved |
+| Update with the full install command (`install --directory . --modules bmm,tea --custom-source ../.. --tools claude-code --yes` on an existing install; spec §2 item 9a) | fsq is refreshed (manifest `version`/`source` restored), agents greet, and the override is still present and resolved |
 
 **Exit gate:** all rows pass. Commit as `feat: walking skeleton with Priya, Ada, Sam`.
 
@@ -344,7 +345,7 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 - **Done when:** a fresh clone, plus the README steps, gives a working install on a second machine or a clean user account (this checks R8 and `check_skills.py`).
 
 ### T6.2 BMAD update checklist (each BMAD v6.x release)
-1. `npx bmad-method install --action quick-update` in the sandbox.
+1. In the sandbox, update with the full install command plus `--custom-source` (spec §11.1). Don't use bare `--action quick-update`: for local-path installs it skips or aborts fsq (spec §2 item 9a).
 2. Diff the new `bmad-agent-dev/SKILL.md` and `bmad-build/customize.toml` against `tests/fixtures/bmad-6.12.4/`. If the activation steps or setting names changed, update the templates and overrides.
 3. Re-run the T1.7, T3.6 and T4.2 tables.
 4. Bump the `Target` field in the spec and update the fixtures.
@@ -373,7 +374,7 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 - [x] T1.4 Sam
 - [x] T1.5 Licensing
 - [x] T1.6 Install skeleton
-- [ ] T1.7 Skeleton acceptance (R3)
+- [x] T1.7 Skeleton acceptance (R3)
 - [ ] T2.1 agents.yaml
 - [ ] T2.2 import_sources.py
 - [ ] T2.3 sanitize.py

@@ -33,3 +33,21 @@ Command (in `.sandbox/app`): `npx bmad-method@6.12.4 install --directory . --mod
 | Roster reaches BMAD config | **Pass**: `_bmad/config.toml` has `[agents.fsq-agent-*]` with `module = "fsq"` and teams build / ai / security |
 | Help catalog | **Pass**: `_bmad/_config/bmad-help.csv` has the `_meta` row and the three hand-written Forge Squad rows |
 | Inline playbook location (spec §7.2) | `{project-root}/.claude/skills/fsq-agent-<x>/references/expertise.md` exists. `_bmad/fsq/` holds only `config.yaml` and `module-help.csv`, as found in §2 item 2a |
+
+### T1.7 Skeleton acceptance (2026-11-28)
+
+Each persona check ran headless (`claude -p`, stream-json transcript) in `.sandbox/app`. Skill checks resumed Priya's greeting session with `--resume … --fork-session`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| "hey Priya", "hey Ada", "hey Sam" | **Pass** | Each invokes its `fsq-agent-*` skill, runs `resolve_customization.py` and `resolve_config.py`, **reads `references/expertise.md` (Step 3b)**, greets with 🐍 / 🤖 / 🛡️ and renders its numbered menu table (8 / 11 / 10 items). Sam states the read-only default |
+| Priya `FA` → `fastapi` | **Pass** | `Skill fastapi` invoked; Priya proposes a uv/FastAPI scaffold and asks scoping questions |
+| Plugin-prefixed: Priya `TD` → `superpowers:test-driven-development` | **Pass, R3 resolved** | `Skill superpowers:test-driven-development` invoked directly; no prompt fallback needed. Also `DB` → `supabase:supabase-postgres-best-practices` invoked |
+| `bmad-party-mode` | **Pass** | Default roster lists Priya, Ada and Sam (module `fsq`) with icons and descriptions, alongside Mary, John, Sally, Winston, Amelia and Murat |
+| `bmad-help` | **Pass** | Shows the three Forge Squad rows (SEC, PY, AI) with phases and ordering (Priya/Ada after `bmad-sprint-planning`, before `bmad-code-review`) |
+| `uv run _bmad/scripts/resolve_customization.py --skill <abs>/fsq-agent-python-backend --key agent` | **Pass** | Returns `{"agent": {…}}`: Priya, 🐍, 5 principles, menu BS FA AP TD AS OB DB DW |
+| `_bmad/custom/fsq-agent-python-backend.toml` with an extra principle | **Pass** | Resolved principles 5 → 6; the new one is last (arrays append) |
+| `install --action quick-update` (bare) | **Pass as written, but see caveat** | `fsq` stays in the manifest; the three agents greet with full menus; the override is present and resolved (Priya lists 6 principles); roster and help rows are kept. **However**, the installer logs `Skipping 1 module(s) - no source available: fsq`: fsq is not refreshed, and its manifest entry degrades to `version: null`, `source: unknown`. With `~/.bmad/cache/custom-modules/` present, the same command **aborts with exit 1** (`Source for module 'fsq' is not available`). Full analysis in spec §2 item 9a |
+| Update with the full install command plus `--custom-source` | **Pass** | `Non-interactive mode (--yes): defaulting to update`; fsq refreshed (`version: 0.1.0`, `source: custom`), all three skills present, override kept and resolved. This is now the documented update path (spec §11.1, plan T6.2) |
+
+Side effects on the machine: to test the cache-folder case I created an empty `~/.bmad/cache/custom-modules/`, then removed it afterwards. The sandbox is left in the healthy, updated state.

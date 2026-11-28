@@ -89,6 +89,13 @@ Verified on 2026-11-28 against BMAD `v6.12.4` source and the upstream repos at t
    - wshobson has many diverged copies of the same agents (`backend-architect` ×6, `code-reviewer` ×7). **Exactly one path is pinned per import.**
 9. **The release lines decide how updates work.** BMAD's README (checked 2026-11-28) says: *"The stable release is v6.12… frozen aside from bug fixes. V7 is in preview alpha… release ETA is mid-November 2026."* The last stable release was v6.12.4 on 2026-10-14. So there are two kinds of future update (§11.1):
    - **v6.12.x bug fixes:** one-command updates. BMAD's docs say updates never touch `_bmad/custom/`, and custom modules are re-read from their recorded source during `quick-update`.
+   - **Correction (tested 2026-11-28, T1.7, see 9a):** for a module installed from a **local path**, `quick-update` does *not* re-read it. The update command is the full install command again, with `--custom-source`.
+9a. **What `quick-update` actually does to a local-path custom module (v6.12.4, tested):**
+   - Quick-update never resolves the module's `marketplace.json`, so `install()` has no plugin resolution for `fsq`. The `localPath` fallback in `findModuleSourceByCode` points at the repo root, and that path isn't installable.
+   - *If `~/.bmad/cache/custom-modules/` does not exist* (no Git-URL custom module was ever installed on the machine): `findModuleSourceByCode` returns `null` before it reaches the `localPath` fallback. The installer logs `Skipping 1 module(s) - no source available: fsq`, still updates core, bmm and tea, and exits 0. Forge Squad keeps working: skills, `config.toml` roster, help rows and `_bmad/custom/` overrides all survive, and the personas still greet and resolve overrides. But fsq is **not refreshed**, and its manifest entry degrades to `version: null`, `source: unknown`.
+   - *If that cache folder exists:* the `localPath` fallback marks fsq as available, and then `install()` fails with `Source for module 'fsq' is not available`. The **whole quick-update aborts with exit 1**. Passing `--custom-source` together with `--action quick-update` fails the same way.
+   - **What works:** re-running `npx bmad-method@<version> install --directory . --modules bmm,tea --custom-source <forge-squad> --tools <tools> --yes`. In non-interactive mode the installer defaults to `update` when it finds an existing install. It refreshes fsq (manifest back to `version: 0.1.0`, `source: custom`), updates the other modules, and keeps `_bmad/custom/` (the T1.7 override survived and resolved). It also repairs a manifest entry degraded by an earlier quick-update.
+   - *Not tested:* a Forge Squad install from its **Git URL**. That route caches the repo under `~/.bmad/cache/custom-modules/`, where quick-update does resolve `marketplace.json`, so it may work. Test it once the repo is published (plan T6.1).
    - **v7:** a migration, not an update. It changes module packaging (`bmod.toml` + `roster.toml` instead of `module.yaml`, as TEA 4.x already uses), the install route (`npx skills add`) and the folder layout.
 10. **The installer supports Antigravity.** BMAD v6.12.4's `tools/installer/ide/platform-codes.yaml` defines:
     - `antigravity` ("Google Antigravity"): project skills in `.agent/skills`, global skills in `~/.gemini/antigravity/skills`;
@@ -584,7 +591,7 @@ skills: {{worker.skills | join(", ")}}
 
 | Id | Requirement |
 |---|---|
-| NFR-1 | **Update-safe within v6.12.x:** `npx bmad-method install --action quick-update` on any v6.12.x bug-fix release must leave Forge Squad agents and `_bmad/custom/` working with no manual edits. Moving to v7 is out of scope for this requirement and is handled as a planned migration (§11.1) |
+| NFR-1 | **Update-safe within v6.12.x:** the BMAD update command for a Forge Squad project, `npx bmad-method@<version> install --directory . --modules bmm,tea --custom-source <forge-squad> --tools <tools> --yes` (not bare `--action quick-update`, see §2 item 9a), on any v6.12.x bug-fix release must leave Forge Squad agents and `_bmad/custom/` working with no manual edits. Moving to v7 is out of scope for this requirement and is handled as a planned migration (§11.1) |
 | NFR-2 | **Context budget:** persona activation adds ≤ 15 KB (SKILL.md + expertise.md). Workers preload ≤ 5 skills. Sizes in this spec use KB = 1,024 bytes (Sam's skeleton activation is 15,271 bytes, so the margin is thin) |
 | NFR-3 | **Reproducible:** every vendored file is pinned by commit and sha256; `make validate` is deterministic |
 | NFR-4 | **Licensing:** every imported file has a provenance header and appears in `THIRD_PARTY_NOTICES.md`. Upstream LICENSE texts live in `licenses/` |
@@ -606,7 +613,7 @@ skills: {{worker.skills | join(", ")}}
 4. A story tagged `[python-backend, ai, frontend]` runs three workers in that order.
 5. AppSec and Test Quality layers run on every review. AI Security runs on a prompt-change diff and is skipped on a CSS-only diff. Accessibility runs only on UI diffs.
 6. `on_complete` writes one report per test type, and Rex returns READY or NEEDS WORK. A failing e2e report produces NEEDS WORK.
-7. After `npx bmad-method install --action quick-update`, criteria 2–6 still pass.
+7. After a BMAD update with the full install command plus `--custom-source` (§11.1), criteria 2–6 still pass. A bare `--action quick-update` must not break Forge Squad agents or `_bmad/custom/`. It may skip refreshing fsq (§2 item 9a).
 8. `grep -r requesting_agent src/ workers/` returns nothing, and every `expertise.md` has a provenance header and is ≤ 12 KB.
 9. **Antigravity:** in the same sandbox opened in Google Antigravity (installed with `--tools claude-code,antigravity`):
    - every persona greets, renders its menu and runs at least one skill item;
@@ -622,7 +629,7 @@ skills: {{worker.skills | join(", ")}}
 |---|---|---|
 | R1 | `when` gates may not evaluate plain-language conditions as intended | Verified in pilot (plan, Phase 4). Fallback: the layer instruction itself returns "no findings — not applicable" |
 | R2 | The subagent `skills:` frontmatter field may not exist in the installed Claude Code | `build.py --no-preload`; workers call skills through the `Skill` tool |
-| R3 | Menu `skill =` with plugin-prefixed names (`design:design-critique`) may not resolve | Verified in Phase 1; fallback is a `prompt` that says "invoke the X skill" |
+| R3 | Menu `skill =` with plugin-prefixed names (`design:design-critique`) may not resolve | **Resolved in T1.7 (Claude Code 2.1.331):** `superpowers:test-driven-development` and `supabase:supabase-postgres-best-practices` dispatch directly from `skill =`. No prompt fallback needed in Claude Code (Antigravity: R11) |
 | R4 | Context and token cost | 12 KB cap, on-demand references, fresh-context workers |
 | R5 | Upstream drift or removal | Pinned commits, sha256 lock, vendored copies, monthly `--check-updates` |
 | R6 | A BMAD release renames a setting used by the overrides | Release checklist runs acceptance criteria 3–6 after each BMAD update |
@@ -638,12 +645,12 @@ skills: {{worker.skills | join(", ")}}
 
 | BMAD release | Can you just update? | What to do |
 |---|---|---|
-| **v6.12.x bug fix** (e.g. 6.12.4 → 6.12.5) | **Yes.** `npx bmad-method install --action quick-update` | Then run the update checklist (implementation plan T6.2): routing, review layers and definition-of-done checks. Bug fixes shouldn't rename settings, but the checklist proves it |
+| **v6.12.x bug fix** (e.g. 6.12.4 → 6.12.5) | **Yes**, with the full install command: `npx bmad-method@<version> install --directory . --modules bmm,tea --custom-source <forge-squad> --tools <tools> --yes`. **Don't use bare `--action quick-update`.** It skips fsq, or aborts the whole update, for a local-path install (§2 item 9a). `install-into-project.sh` (T3.5) should print the right command | Then run the update checklist (implementation plan T6.2): routing, review layers and definition-of-done checks. Bug fixes shouldn't rename settings, but the checklist proves it |
 | **v7.0 and later** | **No.** This is a planned migration | Do it only once v7 leaves alpha (plan T6.4):<br>1. Add `build.py --target v7`, emitting `bmod.toml` + `roster.toml` in TEA 4.x's shape.<br>2. Copy v7's agent `SKILL.md` into the persona template.<br>3. Check the `bmad-build` setting names used in §7 (`implementation_handoff`, `review_layers`, `on_complete`) against v7 and rename them if needed.<br>4. Switch TEA to 4.x.<br>5. Re-run all acceptance criteria (§10).<br>Personas, expertise files, skill menus and workers don't change. Estimated effort: 1–2 days |
 
 **Why build on v6.12.4 now:** it's stable, and v7 is alpha with frequent breaking changes. The cost is that v6 gets no new BMAD features. New features arrive with v7, after the migration above.
 
-**Verification status:** the v6.12.x update behaviour comes from BMAD's documentation and source, not from a tested update. Phase 1 of the implementation plan includes a real `quick-update` run to confirm it (T1.7).
+**Verification status:** tested in T1.7 on 2026-11-28, in place (6.12.4 → 6.12.4), since no newer 6.12.x exists yet. Bare `quick-update` behaves as described in §2 item 9a. The full-install-command update keeps fsq and `_bmad/custom/` intact. A real 6.12.x → 6.12.(x+1) update is still untested.
 
 ---
 
