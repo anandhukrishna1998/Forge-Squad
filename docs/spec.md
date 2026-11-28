@@ -1,0 +1,609 @@
+# Forge Squad — Specification
+
+> A specialist agent squad for BMad Method v6: a community module, not affiliated with or endorsed by BMad Code, LLC.
+
+| | |
+|---|---|
+| **Status** | Draft v0.1, 2026-11-28 |
+| **Target** | BMad Method **v6.12.4** (stable) with Claude Code |
+| **Module code** | `fsq` (installs to `_bmad/fsq/`) |
+| **Agent skill prefix** | `fsq-agent-*` (persona agents) |
+| **Worker prefix** | `fsq-*` (Claude Code subagents in `.claude/agents/`) |
+| **Companion doc** | [implementation-plan.md](implementation-plan.md) |
+
+---
+
+## 1. Purpose
+
+BMAD ships a strong planning-to-build workflow, but its team is small: analyst, PM, UX designer, architect, and a single developer. Forge Squad adds the specialists a solo developer needs to build complete apps:
+
+- **Builders:** Python backend, frontend, UI designer, AI/LLM engineer, MCP engineer, agentic systems architect
+- **Testers:** unit/integration, API/contract, e2e/browser, performance, accessibility, LLM/agent evaluation, release gate
+- **Security:** application security, AI and agent security, optional penetration tester
+- **Product:** Product Owner (missing in BMAD v6), optional CEO/strategy advisor
+
+Every agent is a **real BMAD agent**:
+- it activates with "hey Priya" and has a persona;
+- it appears in `bmad-party-mode` and `bmad-help`;
+- it can be customized through `_bmad/custom/` like any built-in agent;
+- its menu items run **skills already installed in the user's Claude Code**.
+
+BMAD itself is never forked or edited. Forge Squad installs as a separate module through BMAD's official `--custom-source` mechanism, so BMAD updates stay a one-command operation.
+
+### 1.1 Goals
+1. Specialist coverage for the roles listed above, each with a focused persona and a curated skill menu.
+2. Automatic use inside `bmad-build`:
+   - stories are routed to the right builder by domain;
+   - specialist reviewers run on every diff;
+   - testers run before a story counts as done.
+3. Reuse the best existing open-source agent content (MIT, pinned commits, with attribution) instead of writing personas from scratch.
+4. Survive BMAD v6.x updates without merge work.
+
+### 1.2 Non-goals
+- Changing BMAD's core workflows or the built-in agents' activation logic.
+- Supporting BMAD v7 (alpha) in v0.x. A v7 build target is planned for when v7 is stable (§11).
+- Autonomous operation without human gates: the user stays the decision-maker on the PRD, architecture and release.
+- Supporting IDEs other than Claude Code in v0.x. The BMAD installer supports others, but skill names and workers here are Claude Code specific.
+
+---
+
+## 2. Research findings that shape the design
+
+Verified on 2026-11-28 against BMAD `v6.12.4` source and the upstream repos at these pinned commits:
+
+| Source | Commit | License |
+|---|---|---|
+| bmad-code-org/BMAD-METHOD | tag `v6.12.4` | MIT (code); "BMad" names are trademarks |
+| wshobson/agents | `c96b5f6552dba32e4492307493ee613581430715` | MIT |
+| VoltAgent/awesome-claude-code-subagents | `ed74d115b7fb7026a22a4f816a8e3250f425e3b4` | MIT |
+| msitarzewski/agency-agents | `8ae6164602c95ca78828b148b9052460ee426885` | MIT |
+
+1. **BMAD v6.12.4 ships five agents** in `src/bmm-skills/agents/`: `bmad-agent-analyst` (Mary), `-pm` (John), `-ux-designer` (Sally), `-architect` (Winston) and `-dev` (Amelia). There is no Product Owner and no QA agent.
+2. **Custom modules install from a local path or Git URL** with `npx bmad-method install --custom-source <src>`.
+   - With a `.claude-plugin/marketplace.json` at the root, the installer uses *discovery mode* and lists the plugins defined there.
+   - Official modules such as CIS use the layout `.claude-plugin/marketplace.json` + `src/module.yaml` + `src/module-help.csv` + `src/skills/<skill>/`. Forge Squad copies it exactly.
+3. **An agent has two parts:**
+   - `SKILL.md`: activation steps and a fixed name and title.
+   - `customize.toml`: persona, principles, persistent facts, activation hooks and menu.
+   - A menu item can invoke any registered skill by name (`skill = "…"`) or run inline text (`prompt = "…"`).
+   - Overrides go in `_bmad/custom/<skill>.toml` (team) and `<skill>.user.toml` (personal). They merge by shape: scalars replace, arrays append, and arrays of tables merge by `code` or `id`.
+4. **`bmad-build` has three settings where the squad plugs in** (`src/bmm-skills/ship/bmad-build/customize.toml`):
+   - `implementation_handoff`: a scalar, so an override replaces it. It is "the whole execution recipe" for step 03, by default "launch a subagent with no prior conversation context".
+   - `review_layers`: tables merged by `id`. Each has `instruction` and an optional `when` gate. The defaults are Blind Hunter, Edge Case Hunter and Verification Gap.
+   - `on_complete`: a scalar instruction run after Build completes.
+5. **Test Architect (TEA) is an official module.** The v6.12.4 installer registry (`bmad-modules.yaml`) **pins TEA to `v1.27.2`**, because TEA 4.x requires BMAD v7 core. Forge Squad depends on TEA through the installer and does not duplicate it.
+6. **The agent roster lives in `module.yaml` → `agents:`**, with `code`, `name`, `title`, `icon`, `team` and `description`. Party mode and `bmad-help` read it from there.
+7. **Claude Code subagents cannot spawn subagents.** Only the main thread (a BMAD persona or a `bmad-build` step) may launch workers. Upstream "orchestrator" agents that rely on nesting won't work and are excluded.
+8. **Upstream quality problems found by inspection:**
+   - agency-agents `engineering/engineering-frontend-developer.md` opens with an unrelated "Editor Integration Engineering" section (WebSocket/RPC bridges, "sub-150ms round-trip latency"). **Excluded.**
+   - All 7 VoltAgent files inspected contain a "Query context manager…" step and a `"requesting_agent": …` JSON protocol for an agent that doesn't exist. **Stripped on import.**
+   - agency-agents `specialized/specialized-model-qa.md` audits classic credit-risk ML (PSI, Gini/KS, Hosmer-Lemeshow), not LLMs. **Excluded.**
+   - VoltAgent `qa-expert` has no Write/Edit tools and is checklist-heavy. **Excluded.**
+   - wshobson has many diverged copies of the same agents (`backend-architect` ×6, `code-reviewer` ×7). **Exactly one path is pinned per import.**
+9. **The release lines decide how updates work.** BMAD's README (checked 2026-11-28) says: *"The stable release is v6.12… frozen aside from bug fixes. V7 is in preview alpha… release ETA is mid-November 2026."* The last stable release was v6.12.4 on 2026-10-14. So there are two kinds of future update (§11.1):
+   - **v6.12.x bug fixes:** one-command updates. BMAD's docs say updates never touch `_bmad/custom/`, and custom modules are re-read from their recorded source during `quick-update`.
+   - **v7:** a migration, not an update. It changes module packaging (`bmod.toml` + `roster.toml` instead of `module.yaml`, as TEA 4.x already uses), the install route (`npx skills add`) and the folder layout.
+10. **Trademark:** BMAD's `TRADEMARK.md` forbids "BMad" in product or module names. It allows "compatible with BMad Method" and "community module". Hence the name *Forge Squad* and code `fsq`.
+
+---
+
+## 3. Architecture
+
+```
+                 ┌─────────────── BMAD core v6.12.4 (unmodified) ───────────────┐
+  You ──►        │ Mary · John · Sally · Winston · Amelia  + TEA (Murat)         │
+                 │ brainstorm → PRD → UX → architecture → epics/stories → build  │
+                 └───────────────┬───────────────────────────────────────────────┘
+                                 │ project overrides: _bmad/custom/*.toml
+          ┌──────────────────────┼──────────────────────────────┐
+          ▼                      ▼                              ▼
+   Forge Squad PERSONAS    bmad-build                     bmad-build
+   (_bmad/fsq, skills     implementation_handoff         review_layers + on_complete
+    fsq-agent-*)          routes by story `domain` ──►   ──► reviewer & tester WORKERS
+   talk / party / menus   builder WORKERS                    (.claude/agents/fsq-*)
+          │               (.claude/agents/fsq-*)
+          └────── menus and workers call the user's installed Claude skills ──────┘
+```
+
+### 3.1 Two layers, one source
+
+| Layer | Artifact | Lives in | Used when |
+|---|---|---|---|
+| **Persona** | `src/skills/fsq-agent-<x>/SKILL.md` + `customize.toml` + `references/` | installed to `_bmad/fsq/` and the IDE skills folder | The user talks to the agent, runs a menu item, or invites it to party mode |
+| **Worker** | `workers/fsq-<x>.md` | copied to the project's `.claude/agents/` | `bmad-build` hands it a spec, a diff or a definition-of-done check; it runs in a fresh context |
+
+Both layers embed the same `references/expertise.md`, generated from `agents.yaml` (§8), so they cannot drift apart.
+
+### 3.2 Story lifecycle with Forge Squad
+
+1. **Plan:**
+   - BMAD analyst, PM, UX and architect produce the brief, PRD, UX and architecture.
+   - Optionally, Cyrus challenges scope and Nova or Max advise on agent or MCP architecture.
+   - Murat (TEA) runs test design and risk scoring.
+2. **Stories:**
+   - `bmad-create-epics-and-stories` writes stories that carry `domain:` and `test_types:` (§7.1).
+   - Paula checks readiness and rejects stories without them.
+3. **Build:**
+   - `bmad-build` copies `domain` and `test_types` into the spec.
+   - `implementation_handoff` launches the matching builder worker(s) (§7.2).
+4. **Review:** BMAD's three review layers run, plus the Forge Squad layers (§7.3):
+   - AppSec and Test Quality always;
+   - AI Security and Accessibility only when they apply.
+5. **Done:**
+   - `on_complete` runs the testers listed in `test_types`; each writes a report.
+   - Rex (release gate) returns **READY** or **NEEDS WORK**.
+   - Murat owns the release-level trace and gate.
+
+---
+
+## 4. Agent roster
+
+**Types:**
+- **IMPORT:** the primary upstream file, sanitized and wrapped.
+- **CUSTOM:** written for Forge Squad, using upstream files as reference.
+- **OVERRIDE:** an existing BMAD agent changed through `_bmad/custom`.
+
+The *phase* column is when the agent ships (see the implementation plan).
+
+### 4.1 Product
+
+| Code | Persona | Type | Phase | Responsibilities |
+|---|---|---|---|---|
+| `fsq-agent-po` | **Paula** 🎯 Product Owner | CUSTOM | 2 | Backlog ordering; INVEST story readiness; Given/When/Then acceptance criteria; checks each story has `domain` and `test_types`; UAT sign-off; accepts or rejects finished stories against the acceptance criteria |
+| `fsq-agent-ceo` | **Cyrus** 🧭 CEO / Strategy | CUSTOM | 5 (optional) | Scope challenge (MVP vs "10-star"), go/no-go, prioritization, risk appetite. Advisory only |
+
+### 4.2 Builders
+
+| Code | Persona | Type | Phase | Primary source | Secondary sources (sections only) |
+|---|---|---|---|---|---|
+| `fsq-agent-python-backend` | **Priya** 🐍 Python Backend Engineer | IMPORT | 1 | wshobson `plugins/python-development/agents/fastapi-pro.md` | wshobson `plugins/python-development/agents/python-pro.md`; `plugins/api-scaffolding/agents/backend-architect.md` (API design) |
+| `fsq-agent-frontend` | **Leo** 🖥️ Frontend Engineer | IMPORT | 2 | wshobson `plugins/multi-platform-apps/agents/frontend-developer.md` | (none) |
+| `fsq-agent-ui-designer` | **Uma** 🎨 UI Designer | IMPORT | 2 | wshobson `plugins/multi-platform-apps/agents/ui-ux-designer.md` | agency-agents `design/design-ux-architect.md` (design system and layout) |
+| `fsq-agent-ai-engineer` | **Ada** 🤖 AI / LLM Engineer | IMPORT | 1 | wshobson `plugins/llm-application-dev/agents/ai-engineer.md` | wshobson `…/prompt-engineer.md`, `…/vector-database-engineer.md`; VoltAgent `categories/05-data-ai/llm-architect.md` |
+| `fsq-agent-mcp-engineer` | **Max** 🔌 MCP Engineer | IMPORT | 2 | agency-agents `specialized/specialized-mcp-builder.md` | VoltAgent `categories/06-developer-experience/mcp-developer.md` (Development Workflow) |
+| `fsq-agent-agentic-architect` | **Nova** 🕸️ Agentic Systems Architect | IMPORT (split) | 2 | agency-agents `engineering/engineering-multi-agent-systems-architect.md` | agency-agents `specialized/agentic-identity-trust.md` (delegation, fail-closed authorization) |
+
+### 4.3 Testers
+
+| Code | Persona | Test types | Phase | Primary source | Secondary sources |
+|---|---|---|---|---|---|
+| `fsq-agent-unit-tester` | **Tess** 🧪 Unit & Integration | unit, integration | 2 | wshobson `plugins/unit-testing/agents/test-automator.md` | wshobson `plugins/tdd-workflows/agents/tdd-orchestrator.md` |
+| `fsq-agent-api-tester` | **Abe** 📡 API & Contract | api | 2 | agency-agents `testing/testing-api-tester.md` | (none) |
+| `fsq-agent-e2e-tester` | **Pia** 🌐 E2E / Browser QA | e2e | 2 | wshobson `plugins/ship-mate/agents/playwright.md` + `plugins/ship-mate/agents/qa.md` | agency-agents `testing/testing-evidence-collector.md` |
+| `fsq-agent-perf-tester` | **Flash** ⚡ Performance & Load | perf | 2 | wshobson `plugins/performance-testing-review/agents/performance-engineer.md` | agency-agents `testing/testing-performance-benchmarker.md` |
+| `fsq-agent-a11y-tester` | **Ally** ♿ Accessibility | a11y | 2 | agency-agents `testing/testing-accessibility-auditor.md` | wshobson `plugins/ui-design/agents/accessibility-expert.md`, `plugins/accessibility-compliance/agents/ui-visual-validator.md` |
+| `fsq-agent-ai-evaluator` | **Eve** 📏 LLM & Agent Evaluator | ai-eval | 2 | CUSTOM, from wshobson `plugins/llm-finetuning/agents/llm-finetuning-eval-engineer.md` | (none) |
+| `fsq-agent-reality-checker` | **Rex** 🔍 Release Gate | definition of done | 2 | agency-agents `testing/testing-reality-checker.md` | agency-agents `testing/testing-test-results-analyzer.md` |
+
+### 4.4 Security
+
+| Code | Persona | Phase | Primary source | Secondary sources |
+|---|---|---|---|---|
+| `fsq-agent-appsec` | **Sam** 🛡️ Application Security | 1 | agency-agents `security/security-appsec-engineer.md` (split) | wshobson `plugins/security-scanning/agents/security-auditor.md`, `plugins/backend-api-security/agents/backend-security-coder.md` |
+| `fsq-agent-ai-security` | **Iris** 🧿 AI & Agent Security | 2 | CUSTOM, from agency-agents `security/security-ai-generated-code-auditor.md` | agency-agents `specialized/agentic-identity-trust.md`; wshobson `plugins/protect-mcp/agents/policy-enforcer.md` |
+| `fsq-agent-pentester` | **Kai** 🗡️ Penetration Tester | 5 (optional) | agency-agents `security/security-penetration-tester.md` | VoltAgent `categories/04-quality-security/penetration-tester.md` |
+
+### 4.5 Overrides of BMAD agents
+
+| BMAD agent | Override file | Change |
+|---|---|---|
+| Amelia (`bmad-agent-dev`) | `_bmad/custom/bmad-agent-dev.toml` | Fact listing the squad; menu item `SQ` to show it; delegation items |
+| Winston (`bmad-agent-architect`) | `_bmad/custom/bmad-agent-architect.toml` | Stack facts; menu items `AG` → `multi-agent-patterns`, `MC` → `mcp-builder` |
+| John (`bmad-agent-pm`) | `_bmad/custom/bmad-agent-pm.toml` | Every PRD includes "AI behaviour & failure modes", "Security & abuse cases" and "Test strategy" |
+| Sally (`bmad-agent-ux-designer`) | `_bmad/custom/bmad-agent-ux-designer.toml` | UX skills on the menu; visual design handed to Uma |
+
+### 4.6 Explicitly excluded
+
+| Item | Reason |
+|---|---|
+| contains-studio/agents (all) | No license, so all rights are reserved |
+| agency-agents `engineering-frontend-developer` | Contains an unrelated pasted section |
+| agency-agents `agents-orchestrator`; VoltAgent `09-meta-orchestration/*` | Depend on nested subagents; BMAD already orchestrates |
+| agency-agents `specialized-model-qa` | Classic ML audit, not LLM evaluation |
+| VoltAgent `qa-expert` | No write tools; generic checklists |
+| wshobson `agent-teams/team-lead` | Needs agent-teams tools and `model: fable`; can be used as a normal plugin outside Forge Squad |
+| gstack skills | Not copied: they depend on gstack's browser binary and setup. They can be added as an optional review layer (§7.3) |
+| MetaGPT, ChatDev, crewAI | Code-based runtimes with no files to import; BMAD covers their roles |
+
+---
+
+## 5. Skill assignments
+
+The skills each agent uses: they appear in its `customize.toml` menu, and a subset is preloaded into its worker. All names below were in the user's installed skill list on 2026-11-28. Plugin skills keep their prefix (`design:`, `superpowers:`, `mcp-server-dev:`, …). `tools/check_skills.py` verifies them on each machine (§8.4).
+
+| Agent | Menu skills | Worker preload (≤ 5) |
+|---|---|---|
+| **Priya** — Python Backend | `fastapi`, `fastapi-templates`, `api-and-interface-design`, `pydantic`, `uv`, `python-project-structure`, `python-design-patterns`, `python-type-safety`, `python-error-handling`, `python-resilience`, `python-configuration`, `async-python-patterns`, `python-background-jobs`, `python-observability`, `logfire-instrumentation`, `supabase:supabase-postgres-best-practices`, `superpowers:test-driven-development` | `fastapi`, `api-and-interface-design`, `python-type-safety`, `async-python-patterns`, `superpowers:test-driven-development` |
+| **Leo** — Frontend | `frontend-ui-engineering`, `frontend-design:frontend-design`, `shadcn`, `vercel-react-best-practices`, `vercel-composition-patterns`, `state-management`, `ui-states`, `ui-styling`, `design-taste-frontend` | `frontend-ui-engineering`, `shadcn`, `vercel-react-best-practices`, `ui-states` |
+| **Uma** — UI Designer | `ui-ux-pro-max`, `design:design-critique`, `design:ux-copy`, `design:design-system`, `web-design-guidelines`, `impeccable`, `design-md`, `ux-superpowers:user-journey`, `ux-superpowers:persona-builder`, `ux-superpowers:ux-validate` | `ui-ux-pro-max`, `web-design-guidelines`, `design:design-critique` |
+| **Paula** — Product Owner | `product-management:write-spec`, `product-management:sprint-planning`, `prd-generator`, `ux-superpowers:jobs-to-be-done`, `ux-superpowers:ux-validate` | — (persona only) |
+| **Cyrus** — CEO | `ceo-advisor`, `cpo-advisor`, `cto-advisor`, `strategic-planning`, `idea-refine` | — (persona only) |
+| **Ada** — AI/LLM | `claude-api`, `building-pydantic-ai-agents`, `pydantic-ai-harness`, `ai-sdk`, `rag-implementation`, `embedding-strategies`, `hybrid-search-implementation`, `vector-index-tuning`, `prompt-engineering-patterns`, `system-prompt-structure`, `few-shot-patterns`, `context-engineering`, `context-optimization`, `memory-systems`, `guardrail-design`, `logfire-instrumentation` | `claude-api`, `rag-implementation`, `prompt-engineering-patterns`, `guardrail-design`, `building-pydantic-ai-agents` |
+| **Max** — MCP | `mcp-builder`, `mcp-server-dev:build-mcp-server`, `mcp-server-dev:build-mcp-app`, `mcp-server-dev:build-mcpb`, `openapi-to-mcp`, `mcp-apps-builder`, `tool-design`, `connect-tools-and-mcp`, `plugin-dev:mcp-integration` | `mcp-server-dev:build-mcp-server`, `tool-design`, `mcp-builder` |
+| **Nova** — Agentic | `multi-agent-patterns`, `agent-role-design`, `handoff-protocols`, `task-decomposition`, `team-composition-patterns`, `harness-engineering`, `human-in-the-loop`, `failure-recovery`, `failure-taxonomy`, `observability-design`, `hosted-agents`, `long-horizon-prompting`, `trust-calibration`, `agent-sdk-dev:new-sdk-app`, `superpowers:subagent-driven-development` | `multi-agent-patterns`, `handoff-protocols`, `failure-recovery`, `human-in-the-loop` |
+| **Tess** — Unit & Integration | `superpowers:test-driven-development`, `python-testing-patterns`, `property-based-testing`, `mutation-testing`, `temporal-python-testing`, `superpowers:systematic-debugging` | `python-testing-patterns`, `property-based-testing`, `superpowers:test-driven-development` |
+| **Abe** — API & Contract | `python-testing-patterns`, `property-based-testing`, `api-and-interface-design` | `python-testing-patterns`, `api-and-interface-design` |
+| **Pia** — E2E | `webapp-testing`, `playwright-cli`, `browser-testing-with-devtools`, `break-ui`, `reproduce-bug`, `validate-bug`, `regression-hunt` | `webapp-testing`, `playwright-cli`, `break-ui` |
+| **Flash** — Performance | `performance-optimization`, `python-performance-optimization`, `observability-and-instrumentation` | `performance-optimization`, `python-performance-optimization` |
+| **Ally** — Accessibility | `accesslint-audit`, `accesslint-scan`, `accesslint-diff`, `wcag-audit-patterns`, `screen-reader-testing`, `fixing-accessibility`, `ui-a11y` | `accesslint-scan`, `wcag-audit-patterns`, `ui-a11y` |
+| **Eve** — LLM Evaluator | `llm-evaluation`, `advanced-evaluation`, `eval-harness-first`, `comparative-evaluation`, `behavioral-consistency`, `langchain-eval-engineering`, `logfire-evals`, `prompt-versioning`, `failure-taxonomy`, `heuristic-evaluation-ai` | `llm-evaluation`, `eval-harness-first`, `advanced-evaluation` |
+| **Rex** — Release Gate | `superpowers:verification-before-completion`, `webapp-testing`, `code-review-and-quality` | `superpowers:verification-before-completion` |
+| **Sam** — AppSec | `security-review`, `security-and-hardening`, `semgrep`, `codeql`, `sarif-parsing`, `taint-trace`, `variant-analysis`, `differential-review`, `entry-point-analyzer`, `supply-chain-risk-auditor`, `cvss-scoring`, `vulnerability-triage-brocards`, `sharp-edges`, `better-auth-best-practices` | `security-review`, `semgrep`, `differential-review`, `supply-chain-risk-auditor` |
+| **Iris** — AI Security | `instruction-surface-security`, `agentic-actions-auditor`, `guardrail-design`, `harm-anticipation`, `security-review`, `semgrep` | `instruction-surface-security`, `guardrail-design`, `security-review` |
+| **Kai** — Pentester | `security-review`, `cvss-scoring`, `entry-point-analyzer`, `webapp-testing` | `entry-point-analyzer`, `cvss-scoring` |
+
+---
+
+## 6. Repository layout (this repo = the module source)
+
+```
+Forge-Squad/
+├── README.md                       # what it is, install, trademark disclaimer
+├── LICENSE                         # MIT (Forge Squad's own code and text)
+├── THIRD_PARTY_NOTICES.md          # every imported file: repo, commit, path, license
+├── licenses/                       # LICENSE-wshobson-agents, LICENSE-voltagent, LICENSE-agency-agents, LICENSE-bmad-method
+├── .claude-plugin/
+│   └── marketplace.json            # discovery-mode manifest for the BMAD installer
+├── agents.yaml                     # single source of truth (§8.1)
+├── sources.lock.yaml               # pinned commit + sha256 for every vendored file (generated)
+├── vendor/<repo>/<path>            # raw upstream copies, never edited (generated)
+├── templates/
+│   ├── SKILL.md.j2
+│   ├── customize.toml.j2
+│   └── worker.md.j2
+├── tools/
+│   ├── import_sources.py
+│   ├── sanitize.py
+│   ├── build.py
+│   └── check_skills.py
+├── src/                            # what the BMAD installer copies
+│   ├── module.yaml
+│   ├── module-help.csv
+│   └── skills/
+│       └── fsq-agent-<x>/
+│           ├── SKILL.md
+│           ├── customize.toml
+│           └── references/
+│               ├── expertise.md    # ≤ 12 KB, provenance header
+│               └── <topic>.md      # on-demand sections
+├── workers/fsq-<x>.md              # generated; copied to the app's .claude/agents/
+├── project-overrides/_bmad/custom/ # copied into each app repo
+│   ├── bmad-build.toml
+│   ├── bmad-create-epics-and-stories.toml
+│   ├── bmad-agent-dev.toml
+│   ├── bmad-agent-architect.toml
+│   ├── bmad-agent-pm.toml
+│   └── bmad-agent-ux-designer.toml
+├── scripts/
+│   └── install-into-project.sh     # installs BMAD + TEA + fsq, copies workers and overrides
+├── tests/                          # pytest for tools/, plus fixture upstream files
+├── docs/
+│   ├── spec.md                     # this file
+│   └── implementation-plan.md
+├── pyproject.toml                  # uv-managed; tools/ dependencies (jinja2, pyyaml, tomli-w)
+└── Makefile                        # make import | sanitize | build | check | validate | sandbox
+```
+
+`src/`, `workers/` and `project-overrides/` are **generated but committed**. A reviewer can then read exactly what gets installed, and the module installs without running the build.
+
+---
+
+## 7. Integration with BMAD (project overrides)
+
+These files are copied into each app repo's `_bmad/custom/`. BMAD never writes to that folder. All overrides are **sparse**, containing only the fields they change, per BMAD's guidance not to copy whole `customize.toml` files.
+
+### 7.1 Stories carry routing metadata
+
+`bmad-create-epics-and-stories.toml`
+```toml
+[workflow]
+persistent_facts = [
+  "Every story declares `domain:` — one of python-backend | frontend | ui | ai | mcp | agentic | infra — or an ordered list (backend → ai/mcp/agentic → frontend) when it spans several.",
+  "Every story declares `test_types:` from unit | integration | api | e2e | a11y | perf | ai-eval | security. Backend stories always include unit and api; UI stories always include e2e and a11y; AI stories always include ai-eval.",
+  "Acceptance criteria use Given/When/Then; each criterion names the test type that proves it.",
+]
+```
+
+### 7.2 Routing implementation to builders
+
+`bmad-build.toml`
+```toml
+[workflow]
+persistent_facts = [
+  "When writing the spec, copy the story's `domain` and `test_types` into the spec frontmatter.",
+]
+
+implementation_handoff = """
+Read the frontmatter of {spec_file}. Map `domain` to a worker:
+python-backend → fsq-python-backend · frontend → fsq-frontend · ui → fsq-ui-designer ·
+ai → fsq-ai-engineer · mcp → fsq-mcp-engineer · agentic → fsq-agentic-architect ·
+anything else or missing → general-purpose.
+If `domain` is a list, launch the mapped workers one after another in the listed order,
+telling each which spec tasks are theirs and passing it the previous worker's report.
+Launch each worker (subagent_type = worker name) with no prior conversation context and this prompt:
+> Read {spec_file} fully and implement your tasks — the spec is the sole source of truth. Load every file listed in its frontmatter `context:` before you start.
+> When done, report what you changed, how you verified it, and anything left incomplete or risky.
+"""
+```
+
+### 7.3 Specialist review layers
+
+They are appended after BMAD's defaults because the ids are new.
+
+```toml
+[[workflow.review_layers]]
+id = "fsq-appsec"
+name = "AppSec Review (Sam)"
+instruction = """
+Launch the `fsq-appsec` subagent with this prompt:
+Review the unified diff at `{diff_file}` for OWASP Top 10 issues, authn/authz gaps, injection, secrets, unsafe deserialization and risky dependencies.
+Output a Markdown list of findings with CWE ids and file:line. Do not spawn subagents. Return findings as text in your final message.
+"""
+
+[[workflow.review_layers]]
+id = "fsq-ai-security"
+name = "AI & Agent Security (Iris)"
+when = "the diff touches prompts, LLM or embedding calls, tool definitions, MCP servers or agent code"
+instruction = """
+Launch the `fsq-ai-security` subagent with this prompt:
+Review `{diff_file}` for prompt-injection sinks (untrusted text reaching model instructions), over-broad tool or MCP permissions, missing output validation, secrets reaching the model or browser, unbounded agent loops and missing human-approval gates.
+Findings only, with file:line. Do not spawn subagents.
+"""
+
+[[workflow.review_layers]]
+id = "fsq-a11y"
+name = "Accessibility (Ally)"
+when = "the diff touches UI components, templates or styles"
+instruction = """
+Launch the `fsq-a11y-tester` subagent: review `{diff_file}` against WCAG 2.2 AA (semantics, labels, focus order, contrast, motion). Findings only, with file:line. Do not spawn subagents.
+"""
+
+[[workflow.review_layers]]
+id = "fsq-test-quality"
+name = "Test Quality (Tess)"
+instruction = """
+Launch the `fsq-unit-tester` subagent: for `{diff_file}`, does every changed behaviour have a meaningful test? Are assertions specific, are edge and error paths covered, are there tests that can never fail? Findings only. Do not spawn subagents.
+"""
+```
+
+**Optional:** if gstack is installed, add a `fsq-gstack-review` layer whose instruction runs gstack's `/review`.
+
+### 7.4 Definition of done
+
+```toml
+on_complete = """
+Read `test_types` from the completed spec. In order, launch only the applicable workers in fresh subagents, passing the spec path:
+api → fsq-api-tester · e2e → fsq-e2e-tester · perf → fsq-perf-tester · ai-eval → fsq-ai-evaluator · a11y → fsq-a11y-tester.
+Each writes {implementation_artifacts}/test-reports/<story-id>-<type>.md.
+Then launch fsq-reality-checker with the spec and all reports; it returns READY or NEEDS WORK with evidence.
+If NEEDS WORK, show the blocking items and stop. Do not mark the story done.
+"""
+```
+
+### 7.5 Test Architect (TEA / Murat)
+
+Installed with `--modules bmm,tea`, which gives the pinned v1.27.2. Murat owns:
+- test design and P0–P3 risk scoring, during planning;
+- ATDD for high-risk stories;
+- traceability and the PASS/CONCERNS/FAIL release gate, at the end of an epic.
+
+The Forge Squad testers do the per-story execution.
+
+---
+
+## 8. File formats
+
+### 8.1 `agents.yaml` (source of truth)
+
+```yaml
+module:
+  code: fsq
+  name: "Forge Squad"
+  version: 0.1.0
+defaults:
+  expertise_budget_kb: 12
+  worker_model: inherit
+agents:
+  - code: fsq-agent-python-backend
+    name: Priya
+    title: Python Backend Engineer
+    icon: "🐍"
+    team: build
+    phase: 1
+    description: "FastAPI, async Python, Pydantic v2, Postgres, uv. Typed, tested, observable services. Speaks in endpoints, schemas and failure modes."
+    role: "Implement backend stories in Python with FastAPI, Pydantic v2 and async I/O; own API contracts, data models, migrations and service observability."
+    identity: "Pragmatic backend engineer: typed boundaries, explicit failure modes, boring dependencies."
+    communication_style: "Concise. Speaks in endpoints, schemas, status codes and file paths."
+    principles:
+      - "No endpoint without request/response models and an error schema."
+      - "Red, green, refactor; tests live next to the change."
+      - "Every external call has a timeout, retry policy and structured log."
+      - "Use uv for environments and dependencies."
+      - "Never weaken auth or validation to make a test pass."
+    sources:
+      - {repo: wshobson/agents, ref: c96b5f6552dba32e4492307493ee613581430715, path: plugins/python-development/agents/fastapi-pro.md, role: primary}
+      - {repo: wshobson/agents, ref: c96b5f6552dba32e4492307493ee613581430715, path: plugins/python-development/agents/python-pro.md, role: secondary, include_sections: ["Capabilities"]}
+    menu:
+      - {code: BS, description: "Build a backend story (BMad Build flow)", skill: bmad-build}
+      - {code: FA, description: "Scaffold or extend a FastAPI service", skill: fastapi}
+      - {code: AP, description: "Design an API contract", skill: api-and-interface-design}
+      - {code: TD, description: "Test-first implementation", skill: "superpowers:test-driven-development"}
+      - {code: AS, description: "Async / concurrency patterns", skill: async-python-patterns}
+      - {code: OB, description: "Add logging, tracing, metrics", skill: logfire-instrumentation}
+      - {code: DB, description: "Postgres schema & query review", skill: "supabase:supabase-postgres-best-practices"}
+      - {code: DW, description: "Hand the active spec to Priya's worker (fresh context)", prompt: "Launch the `fsq-python-backend` subagent with the path of the active spec; ask it to implement and report changes, verification and risks."}
+    worker:
+      name: fsq-python-backend
+      description: "Implements Python/FastAPI backend tasks from a BMad spec file. Use for stories with domain python-backend."
+      tools: [Read, Write, Edit, Bash, Glob, Grep, Skill]
+      skills: [fastapi, api-and-interface-design, python-type-safety, async-python-patterns, "superpowers:test-driven-development"]
+```
+
+Rules:
+- Menu codes are unique within an agent and 2 letters long.
+- Every agent has a `DW` item when it has a worker.
+- Testers have a `TR` item ("write a test report to `{implementation_artifacts}/test-reports/`").
+- 6–12 menu items per agent.
+
+### 8.2 `src/module.yaml`
+
+```yaml
+code: fsq
+name: "Forge Squad"
+header: "Forge Squad — specialist agents for BMad Method"
+subheader: "Community module · not affiliated with BMad Code, LLC"
+description: "Python backend, frontend, UI, PO, AI, MCP, agentic, security and multi-type testing agents"
+default_selected: false
+
+agents:
+  - code: fsq-agent-python-backend
+    name: Priya
+    title: Python Backend Engineer
+    icon: "🐍"
+    team: build
+    description: "FastAPI, async Python, Pydantic v2, Postgres, uv. Typed, tested, observable services. Speaks in endpoints, schemas and failure modes."
+  # … generated for every agent in agents.yaml (teams: product, build, ai, quality, security)
+```
+
+### 8.3 `.claude-plugin/marketplace.json`
+
+```json
+{
+  "name": "forge-squad",
+  "owner": { "name": "anandhukrishna1998" },
+  "license": "MIT",
+  "homepage": "https://github.com/anandhukrishna1998/Forge-Squad",
+  "repository": "https://github.com/anandhukrishna1998/Forge-Squad",
+  "keywords": ["bmad-method-compatible", "agents", "testing", "security", "ai", "mcp"],
+  "plugins": [{
+    "name": "forge-squad",
+    "source": "./",
+    "description": "Specialist agent squad for BMad Method v6 (community module).",
+    "version": "0.1.0",
+    "skills": ["./src/skills/fsq-agent-python-backend", "./src/skills/fsq-agent-ai-engineer", "./src/skills/fsq-agent-appsec"]
+  }]
+}
+```
+
+`build.py` regenerates the `skills` list from `agents.yaml`.
+
+### 8.4 `src/module-help.csv`
+
+It uses the same 13 columns as BMAD's `src/bmm-skills/module-help.csv`, with one row per agent:
+
+```csv
+module,skill,display-name,menu-code,description,action,args,phase,preceded-by,followed-by,required,output-location,outputs
+Forge Squad,_meta,,,,,,,,,false,https://github.com/anandhukrishna1998/Forge-Squad,
+Forge Squad,fsq-agent-python-backend,Python Backend Engineer (Priya),PY,"Build Python/FastAPI backend stories, API contracts and data models.",,,ship,bmad-sprint-planning,bmad-code-review,false,,
+```
+
+### 8.5 `SKILL.md` template
+
+Copied from BMAD v6.12.4 `bmad-agent-dev/SKILL.md`, keeping Steps 1–8 word for word. Two things change:
+- the identity and overview text, filled in from `agents.yaml`;
+- one new step, **3b**:
+
+```markdown
+### Step 3b: Load Expertise
+Read `references/expertise.md` completely. It is your domain playbook; follow it unless it conflicts with persistent facts, project config or the user.
+Load other files in `references/` only when a menu item names them.
+```
+
+The persona must keep BMAD's activation contract:
+- `resolve_customization.py --key agent` with the manual fallback;
+- `resolve_config.py`;
+- the icon prefix on every message;
+- dispatch from the menu.
+
+### 8.6 Worker template
+
+```markdown
+---
+name: {{worker.name}}
+description: {{worker.description}}
+tools: {{worker.tools | join(", ")}}
+model: {{worker.model | default("inherit")}}
+skills: {{worker.skills | join(", ")}}
+---
+<!-- generated by Forge Squad build.py from agents.yaml; do not edit -->
+{{expertise}}
+
+## Worker contract
+- Input: a spec file path or a diff file path. That file is the sole source of truth; load every file in a spec's frontmatter `context:`.
+- Do only the tasks assigned to you. Never spawn subagents. Never edit planning artifacts.
+- Finish with: files changed · how verified (commands + results) · incomplete or risky items.
+```
+
+`skills:` preloads skills into the subagent. If the installed Claude Code version doesn't support this field, `build.py --no-preload` omits it. `Skill` stays in `tools` either way, so the worker can still call skills by name.
+
+### 8.7 Sanitization rules (`tools/sanitize.py`)
+
+| Id | Applies to | Rule |
+|---|---|---|
+| S1 | all | Drop upstream frontmatter (`name`, `description`, `model`, `tools`, `color`) |
+| S2 | VoltAgent | Remove the `## Communication Protocol` section, any fenced JSON block containing `requesting_agent`, and list items matching `Query context manager` |
+| S3 | agency-agents | Remove `## … Learning & Memory` sections and sentences claiming memory ("You remember…"); keep the identity line |
+| S4 | all | Remove instructions to spawn or hand off to agents not in the Forge Squad or BMAD roster |
+| S5 | all | **Flag** URLs, `curl`/`wget`/`pip install`/`npm i`, and "ignore … instructions" phrases. The build fails until each flag is approved in `sources.lock.yaml` → `approvals:`. Known approval: agency-agents `prompt-engineer` quotes "Ignore all previous instructions" as an adversarial *test case* |
+| S6 | all | Remove emoji from headings |
+| S7 | all | Prepend `<!-- source: <repo>@<sha>:<path> · MIT · modified: sanitized (S1–S6) -->` |
+| S8 | all | `expertise.md` ≤ 12 KB. Bigger sources are split by `split:` rules in `agents.yaml` into `references/<topic>.md` files loaded on demand |
+| S9 | merges | Primary sources are included whole; secondaries only through `include_sections` |
+
+---
+
+## 9. Non-functional requirements
+
+| Id | Requirement |
+|---|---|
+| NFR-1 | **Update-safe within v6.12.x:** `npx bmad-method install --action quick-update` on any v6.12.x bug-fix release must leave Forge Squad agents and `_bmad/custom/` working with no manual edits. Moving to v7 is out of scope for this requirement and is handled as a planned migration (§11.1) |
+| NFR-2 | **Context budget:** persona activation adds ≤ 15 KB (SKILL.md + expertise.md). Workers preload ≤ 5 skills |
+| NFR-3 | **Reproducible:** every vendored file is pinned by commit and sha256; `make validate` is deterministic |
+| NFR-4 | **Licensing:** every imported file has a provenance header and appears in `THIRD_PARTY_NOTICES.md`. Upstream LICENSE texts live in `licenses/` |
+| NFR-5 | **Trademark:** no "BMad" in product, module or repo names. The README carries the "community module, not affiliated" disclaimer |
+| NFR-6 | **Safety:** workers never spawn subagents. Security agents default to read-only analysis. Kai only targets hosts listed in a persistent fact |
+| NFR-7 | **Portability check:** `check_skills.py` reports every missing skill, with the agent and menu code that references it, before install |
+
+---
+
+## 10. Acceptance criteria (v0.1 release)
+
+1. `make validate` passes on a clean clone: import, sanitize, build, check-skills, then a sandbox install.
+2. In a sandbox project with `bmm,tea,fsq` installed, every Forge Squad persona:
+   - greets with its icon and renders its menu;
+   - invokes at least one skill menu item successfully;
+   - appears in `bmad-party-mode` and `bmad-help`.
+3. A story tagged `domain: python-backend` is implemented by subagent `fsq-python-backend`.
+4. A story tagged `[python-backend, ai, frontend]` runs three workers in that order.
+5. AppSec and Test Quality layers run on every review. AI Security runs on a prompt-change diff and is skipped on a CSS-only diff. Accessibility runs only on UI diffs.
+6. `on_complete` writes one report per test type, and Rex returns READY or NEEDS WORK. A failing e2e report produces NEEDS WORK.
+7. After `npx bmad-method install --action quick-update`, criteria 2–6 still pass.
+8. `grep -r requesting_agent src/ workers/` returns nothing, and every `expertise.md` has a provenance header and is ≤ 12 KB.
+
+---
+
+## 11. Risks and open questions
+
+| # | Risk / question | Mitigation / how resolved |
+|---|---|---|
+| R1 | `when` gates may not evaluate plain-language conditions as intended | Verified in pilot (plan, Phase 4). Fallback: the layer instruction itself returns "no findings — not applicable" |
+| R2 | The subagent `skills:` frontmatter field may not exist in the installed Claude Code | `build.py --no-preload`; workers call skills through the `Skill` tool |
+| R3 | Menu `skill =` with plugin-prefixed names (`design:design-critique`) may not resolve | Verified in Phase 1; fallback is a `prompt` that says "invoke the X skill" |
+| R4 | Context and token cost | 12 KB cap, on-demand references, fresh-context workers |
+| R5 | Upstream drift or removal | Pinned commits, sha256 lock, vendored copies, monthly `--check-updates` |
+| R6 | A BMAD release renames a setting used by the overrides | Release checklist runs acceptance criteria 3–6 after each BMAD update |
+| R7 | BMAD v7 changes the module format (`bmod.toml`, `roster.toml`), the install route and the layout. v6 gets no new features after v6.12 | Planned migration (§11.1): keep `agents.yaml` as source of truth and add `build.py --target v7` once v7 is stable. Agent content doesn't change |
+| R8 | Skills differ across machines | `check_skills.py` before install, with a missing-skill report |
+| R9 | Active security testing against systems the user doesn't own | Kai is optional, read-only by default, and limited to listed hosts |
+| Q1 | Should Forge Squad also ship as a plain Claude Code plugin (workers only) for non-BMAD use? | Deferred to v0.2 |
+
+### 11.1 Update policy: v6.12.x vs v7
+
+| BMAD release | Can you just update? | What to do |
+|---|---|---|
+| **v6.12.x bug fix** (e.g. 6.12.4 → 6.12.5) | **Yes.** `npx bmad-method install --action quick-update` | Then run the update checklist (implementation plan T6.2): routing, review layers and definition-of-done checks. Bug fixes shouldn't rename settings, but the checklist proves it |
+| **v7.0 and later** | **No.** This is a planned migration | Do it only once v7 leaves alpha (plan T6.4):<br>1. Add `build.py --target v7`, emitting `bmod.toml` + `roster.toml` in TEA 4.x's shape.<br>2. Copy v7's agent `SKILL.md` into the persona template.<br>3. Check the `bmad-build` setting names used in §7 (`implementation_handoff`, `review_layers`, `on_complete`) against v7 and rename them if needed.<br>4. Switch TEA to 4.x.<br>5. Re-run all acceptance criteria (§10).<br>Personas, expertise files, skill menus and workers don't change. Estimated effort: 1–2 days |
+
+**Why build on v6.12.4 now:** it's stable, and v7 is alpha with frequent breaking changes. The cost is that v6 gets no new BMAD features. New features arrive with v7, after the migration above.
+
+**Verification status:** the v6.12.x update behaviour comes from BMAD's documentation and source, not from a tested update. Phase 1 of the implementation plan includes a real `quick-update` run to confirm it (T1.7).
