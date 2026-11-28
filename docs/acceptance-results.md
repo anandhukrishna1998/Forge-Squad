@@ -107,3 +107,20 @@ Run on a fresh `git init` repo in the scratchpad.
 | Equal to the sandbox | **Pass**: `.claude/skills/` and `.claude/agents/` identical; same manifest modules; `_bmad/custom/` identical except the sandbox's own T1.7 probe (`fsq-agent-python-backend.toml`); `tools/assert_sandbox.py` OK |
 | Existing override not overwritten | **Pass**: after a local edit to `bmad-agent-pm.toml`, a re-run printed `KEPT` with the diff and left the edit in place; the other files reported `same` |
 | `--ide antigravity` / `both` | Rejected with a pointer to T4B.4 |
+
+### T3.6 Wiring acceptance (2026-11-28)
+
+Two unattended `bmad-build` runs in the sandbox (headless `claude -p`, `acceptEdits`, Bash limited to an allowlist of dev commands, no push). Sandbox branch `story/1-1-create-and-read-a-note`; commits `1cbb3a2`, `b77714c` (Story 1.1), `0e5bea7` (Story 1.4).
+
+| Check | Result | Evidence |
+|---|---|---|
+| Story `domain: python-backend` → step 03 launches `fsq-python-backend` | **Pass** | Story 1.1: spec frontmatter got `domain: python-backend`, `test_types: [unit, api]`, `route: dispatch`; launch #2 was `subagent_type: fsq-python-backend` with the default prompt |
+| Story `domain: [python-backend, ai]` → `fsq-python-backend`, then `fsq-ai-engineer` with Priya's report | **Pass** | Story 1.4: launch #1 `fsq-python-backend`, launch #2 `fsq-ai-engineer`, whose prompt lists its own tasks and "Report from the previous specialist (fsq-python-backend): …" |
+| Review step shows Blind Hunter, Edge Case Hunter, Verification Gap, AppSec and Test Quality | **Pass** | Story 1.1 launched exactly those five, and announced skipping AI Security ("no LLM, prompt, tool or MCP code") and Accessibility ("no UI"). Story 1.4 also ran AI Security (Iris) and skipped only Accessibility, so both `when` gates behaved as intended (R1 partly answered; the full T4.2 table still runs in Phase 4) |
+| `on_complete` with `test_types: [unit, api]` writes `test-reports/<id>-api.md`, then Rex's verdict | **Pass** | Story 1.1: Tess wrote `…-unit.md`, Abe wrote `…-api.md` (`RESULT: PASS`), Rex wrote `…-gate.md`: **READY**; spec `status: done` |
+| (extra) A failing report produces NEEDS WORK | **Pass** | Story 1.4: unit PASS, ai-eval PASS (Eve: 53/53), api **FAIL**, so Rex returned **NEEDS WORK** and `on_complete` set the spec back to `status: in-review` instead of done |
+
+Notes:
+- The Story 1.4 api FAIL came from the test harness, not from Forge Squad: one acceptance criterion (an unknown provider must refuse to start) needs `NOTES_LLM_PROVIDER=bogus uv run uvicorn …`, and the headless allowlist denies commands that start with an environment variable. The pipeline handled it correctly by reporting NOT TESTED / FAIL and blocking the story.
+- Cost and time: Story 1.1 $7.53 / 11 min (10 subagents); Story 1.4 $12.86 / 14 min (12 subagents). Phase 4 (T4.3) compares this with a plain BMAD build.
+- The `bmad-build` session created a story branch on its own (its "approve the recommended option" choice), committed locally, and never pushed.
