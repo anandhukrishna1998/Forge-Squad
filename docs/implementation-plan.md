@@ -368,9 +368,9 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 - [x] T0.3 Sandbox app with BMAD + TEA
 - [x] T0.4 BMAD reference fixtures
 - [x] T1.1 Module manifest files
-- [ ] T1.2 Priya
-- [ ] T1.3 Ada
-- [ ] T1.4 Sam
+- [x] T1.2 Priya
+- [x] T1.3 Ada
+- [x] T1.4 Sam
 - [ ] T1.5 Licensing
 - [ ] T1.6 Install skeleton
 - [ ] T1.7 Skeleton acceptance (R3)
