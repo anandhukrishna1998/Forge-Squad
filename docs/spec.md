@@ -61,7 +61,14 @@ Verified on 2026-11-28 against BMAD `v6.12.4` source and the upstream repos at t
 1. **BMAD v6.12.4 ships five agents** in `src/bmm-skills/agents/`: `bmad-agent-analyst` (Mary), `-pm` (John), `-ux-designer` (Sally), `-architect` (Winston) and `-dev` (Amelia). There is no Product Owner and no QA agent.
 2. **Custom modules install from a local path or Git URL** with `npx bmad-method install --custom-source <src>`.
    - With a `.claude-plugin/marketplace.json` at the root, the installer uses *discovery mode* and lists the plugins defined there.
-   - Official modules such as CIS use the layout `.claude-plugin/marketplace.json` + `src/module.yaml` + `src/module-help.csv` + `src/skills/<skill>/`. Forge Squad copies it exactly.
+   - Official modules such as CIS use the layout `.claude-plugin/marketplace.json` + `src/module.yaml` + `src/module-help.csv` + `src/skills/<skill>/`. ~~Forge Squad copies it exactly.~~
+   - **Correction (verified 2026-11-28, Phase 1, see 2a):** that layout works for CIS only because CIS is an *official* module, installed through the registry entry `module-definition: src/module.yaml`. A `--custom-source` install goes through `tools/installer/modules/plugin-resolver.js`, which looks for `module.yaml` + `module-help.csv` at the **deepest common parent of the plugin's `skills` paths**, here `src/skills/`.
+2a. **What a custom-source install actually does (tested with probe modules in v6.12.4):**
+   - *With `src/module.yaml` (the layout above):* resolver strategy 1 misses, and strategy 5 synthesizes the module from `marketplace.json`. The module code becomes the plugin name (`forge-squad`, not `fsq`), it installs to `_bmad/forge-squad/`, and the hand-written `module-help.csv` is **ignored** (rows are generated from SKILL.md frontmatter, for example `Fsq Agent Probe,FAP`). The roster from `src/module.yaml` still reaches `_bmad/config.toml`, but under `module = "forge-squad"`.
+   - *With `src/skills/module.yaml` + `src/skills/module-help.csv`:* strategy 1 matches. The manifest records `name: fsq` with `localPath`, the module goes to `_bmad/fsq/`, our help CSV is used verbatim, and the roster reaches `_bmad/config.toml` as `[agents.fsq-agent-*] module = "fsq"`.
+   - **Skill folders don't stay under `_bmad/<module>/`.** The listed skill folders are copied to `_bmad/fsq/<skill>/`, then moved into the IDE skills folder (`.claude/skills/<skill>/` for Claude Code). Afterwards `_bmad/fsq/` holds only `config.yaml` and `module-help.csv`. The same is true for BMM and TEA (`_bmad/bmm/` has no skill folders). So the inline-mode playbook path `{project-root}/_bmad/fsq/fsq-agent-<x>/references/expertise.md` (§3.3, §7.2, §12.5) **does not exist after install.** The playbook is at `{project-root}/<IDE skills dir>/fsq-agent-<x>/references/expertise.md`: `.claude/skills/` in Claude Code, `.agent/skills/` in Antigravity (§2 item 10).
+   - A SKILL.md whose `name:` doesn't match its folder name is skipped without failing the install. `build.py` validation must check this.
+   - **Open decision (raised to the maintainer before T1.1):** where the module files go (move to `src/skills/`, or flatten skills to `src/<skill>/`) and how inline mode finds the playbook.
 3. **An agent has two parts:**
    - `SKILL.md`: activation steps and a fixed name and title.
    - `customize.toml`: persona, principles, persistent facts, activation hooks and menu.
@@ -687,4 +694,4 @@ Because the BMAD installer copies one `src/` for all chosen tools, **projects us
 | BMAD personas activate in Antigravity | Assumed (BMAD lists it as a supported platform); confirm in Phase 4B |
 | Antigravity invokes a skill by name from a menu item | **Unverified**; see R11 |
 | Antigravity offers generic subagents | **Unverified**; see R10. Inline mode works either way |
-| Installed custom-module files are readable at `{project-root}/_bmad/fsq/<agent>/references/` | Per BMAD's docs ("What you get" layout); confirm in Phase 1 (T1.6) |
+| Installed custom-module files are readable at `{project-root}/_bmad/fsq/<agent>/references/` | **False** (probe install, 2026-11-28). Skill folders are moved into the IDE skills folder; `_bmad/fsq/` keeps only `config.yaml` and `module-help.csv`. See §2 item 2a |
