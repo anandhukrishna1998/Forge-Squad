@@ -365,7 +365,7 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 
 - [x] T0.1 Toolchain check
 - [x] T0.2 Repo scaffolding
-- [ ] T0.3 Sandbox app with BMAD + TEA
+- [x] T0.3 Sandbox app with BMAD + TEA
 - [ ] T0.4 BMAD reference fixtures
 - [ ] T1.1 Module manifest files
 - [ ] T1.2 Priya
