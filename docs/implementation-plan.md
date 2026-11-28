@@ -372,7 +372,7 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 - [x] T1.3 Ada
 - [x] T1.4 Sam
 - [x] T1.5 Licensing
-- [ ] T1.6 Install skeleton
+- [x] T1.6 Install skeleton
 - [ ] T1.7 Skeleton acceptance (R3)
 - [ ] T2.1 agents.yaml
 - [ ] T2.2 import_sources.py
