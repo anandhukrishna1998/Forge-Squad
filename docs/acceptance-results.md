@@ -96,3 +96,14 @@ Sandbox inputs: a 30-line PRD and architecture for a "Notes" API with a fake (of
 | 1.4 Summarize a Note with the Configured LLM Provider | [python-backend, ai] | [unit, api, ai-eval, security] |
 
 **Pass**: every story carries both fields in the agreed format directly under its heading, the backend stories include unit and api, the AI story includes ai-eval, and the acceptance criteria are Given/When/Then.
+
+### T3.5 `scripts/install-into-project.sh` (2026-11-28)
+
+Run on a fresh `git init` repo in the scratchpad.
+
+| Check | Result |
+|---|---|
+| Install completes | **Pass**: core/bmm 6.12.4, tea v1.27.2, fsq 0.1.0 (custom); 55 skills; 15 workers; 6 overrides added; check_skills 97/97 |
+| Equal to the sandbox | **Pass**: `.claude/skills/` and `.claude/agents/` identical; same manifest modules; `_bmad/custom/` identical except the sandbox's own T1.7 probe (`fsq-agent-python-backend.toml`); `tools/assert_sandbox.py` OK |
+| Existing override not overwritten | **Pass**: after a local edit to `bmad-agent-pm.toml`, a re-run printed `KEPT` with the diff and left the edit in place; the other files reported `same` |
+| `--ide antigravity` / `both` | Rejected with a pointer to T4B.4 |
