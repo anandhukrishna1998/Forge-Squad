@@ -1,0 +1,21 @@
+{
+  "name": "forge-squad",
+  "owner": { "name": "anandhukrishna1998" },
+  "license": "MIT",
+  "homepage": "https://github.com/anandhukrishna1998/Forge-Squad",
+  "repository": "https://github.com/anandhukrishna1998/Forge-Squad",
+  "keywords": ["bmad-method-compatible", "agents", "testing", "security", "ai", "mcp"],
+  "plugins": [
+    {
+      "name": "forge-squad",
+      "source": "./",
+      "description": "Specialist agent squad for BMad Method v6 (community module).",
+      "version": "0.1.0",
+      "skills": [
+        "./src/skills/fsq-agent-python-backend",
+        "./src/skills/fsq-agent-ai-engineer",
+        "./src/skills/fsq-agent-appsec"
+      ]
+    }
+  ]
+}

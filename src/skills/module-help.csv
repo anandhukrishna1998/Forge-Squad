@@ -1,0 +1,5 @@
+module,skill,display-name,menu-code,description,action,args,phase,preceded-by,followed-by,required,output-location,outputs
+Forge Squad,_meta,,,,,,,,,false,https://github.com/anandhukrishna1998/Forge-Squad,
+Forge Squad,fsq-agent-python-backend,Python Backend Engineer (Priya),PY,"Build Python/FastAPI backend stories, API contracts and data models.",,,ship,bmad-sprint-planning,bmad-code-review,false,,
+Forge Squad,fsq-agent-ai-engineer,AI / LLM Engineer (Ada),AI,"Build LLM features: RAG, prompts, tool calling, structured output, guardrails and evals.",,,ship,bmad-sprint-planning,bmad-code-review,false,,
+Forge Squad,fsq-agent-appsec,Application Security Engineer (Sam),SEC,"Threat-model a feature or security-review code: OWASP Top 10, authn/authz, injection, secrets, dependencies.",,,anytime,,,false,,
