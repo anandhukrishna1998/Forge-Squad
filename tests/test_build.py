@@ -87,7 +87,7 @@ def test_workers(rendered):
     assert len(workers) == 15  # every agent except Paula (persona only)
     sam = workers["fsq-appsec.md"]
     assert sam.startswith("---\nname: fsq-appsec\n") and "\ntools: Read, Glob, Grep, Bash, Skill\n" in sam
-    assert "Read-only: never create" in sam and "skills: security-review, semgrep" in sam
+    assert "Read-only: never create" in sam and "skills: semgrep, differential-review" in sam and "security-review" not in sam.split("---", 2)[1]
     assert "Never spawn subagents" in sam and "requesting_agent" not in sam
 
 

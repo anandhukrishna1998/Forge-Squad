@@ -51,3 +51,20 @@ Each persona check ran headless (`claude -p`, stream-json transcript) in `.sandb
 | Update with the full install command plus `--custom-source` | **Pass** | `Non-interactive mode (--yes): defaulting to update`; fsq refreshed (`version: 0.1.0`, `source: custom`), all three skills present, override kept and resolved. This is now the documented update path (spec §11.1, plan T6.2) |
 
 Side effects on the machine: to test the cache-folder case I created an empty `~/.bmad/cache/custom-modules/`, then removed it afterwards. The sandbox is left in the healthy, updated state.
+
+## Phase 3
+
+### T3.1 Workers (2026-11-28, Claude Code 2.1.331)
+
+`workers/*.md` copied to `.sandbox/app/.claude/agents/`.
+
+| Check | Result |
+|---|---|
+| All `fsq-*` workers listed | **Pass**: the session's agent list has all 15 (`fsq-a11y-tester` … `fsq-unit-tester`) |
+| A worker runs with its declared tools | **Pass**: `fsq-unit-tester` reports Read, Write, Edit, Bash, Skill. `fsq-appsec` and `fsq-ai-security` report only Read, Bash, Skill (no Write/Edit) |
+| **R2:** `skills:` preload takes effect | **Pass, resolved**: with no tool calls, `fsq-unit-tester` quoted the first heading of its preloaded `python-testing-patterns` exactly (`# Python Testing Patterns`) and reported `mutation-testing` (not preloaded) as not in context. `--no-preload` is not needed |
+
+Findings:
+- **`security-review` must not be preloaded.** It is a Claude Code built-in whose content runs `git diff origin/HEAD...` on load, so `fsq-appsec` failed to start in the sandbox (no `origin` remote). It was removed from Sam's and Iris's preloads (replaced by `taint-trace` and `semgrep`), and `build.py` now rejects it. It remains on their menus and callable through `Skill`. Spec §5 updated.
+- **No separate Glob/Grep tools** in this Claude Code build: workers declaring them get Read/Write/Edit/Bash/Skill, and search goes through Bash. The names stay in `tools:` (harmless, and used by builds that still have them).
+- **Read-only is instruction-level.** The reviewers have no Write/Edit tool, but Bash can still change files, so NFR-6's read-only default relies on the worker contract line ("never create, edit or delete files").

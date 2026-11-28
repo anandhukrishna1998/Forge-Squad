@@ -140,6 +140,8 @@ def validate(config: dict[str, Any], root: Path) -> list[str]:
             seen_workers.add(w.get("name"))
             if not w.get("description"):
                 errs.append(f"{code}: worker needs a description")
+            if "security-review" in (w.get("skills") or []):
+                errs.append(f"{code}: worker must not preload security-review (it runs git diff origin/HEAD on load; spec §5)")
             if len(w.get("skills") or []) > 5:
                 errs.append(f"{code}: worker preloads more than 5 skills (NFR-2)")
             if a.get("kind") == "security" and not w.get("dw_task"):

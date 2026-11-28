@@ -700,7 +700,7 @@ agents:
       description: "Read-only AppSec reviewer for a unified diff or spec: OWASP Top 10, authn/authz, injection, secrets, deserialization, dependencies. Use for the AppSec review layer."
       review: true
       dw_task: "ask it to review read-only for OWASP Top 10 issues, authn/authz gaps, injection, secrets, unsafe deserialization and risky dependencies, and return findings with CWE ids and file:line"
-      skills: [security-review, semgrep, differential-review, supply-chain-risk-auditor]
+      skills: [semgrep, differential-review, supply-chain-risk-auditor, taint-trace]  # not security-review: see spec §5 (T3.1)
 
   - code: fsq-agent-ai-security
     name: Iris
@@ -749,4 +749,4 @@ agents:
       description: "Read-only AI/agent security reviewer for a unified diff: prompt-injection sinks, tool/MCP permissions, output handling, secrets, loop limits, approval gates. Use for the AI Security review layer."
       review: true
       dw_task: "ask it to review read-only for prompt-injection sinks, over-broad tool or MCP permissions, unsafe handling of model output, secrets reaching the model or browser, unbounded agent loops and missing human-approval gates, and return findings with file:line"
-      skills: [instruction-surface-security, guardrail-design, security-review]
+      skills: [instruction-surface-security, guardrail-design, semgrep]  # not security-review: see spec §5 (T3.1)

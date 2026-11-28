@@ -239,6 +239,8 @@ The *phase* column is when the agent ships (see the implementation plan).
 
 The skills each agent uses: they appear in its `customize.toml` menu, and a subset is preloaded into its worker. All names below were in the user's installed skill list on 2026-11-28. `check_skills.py` also accepts plugin *commands* (`commands/<name>.md`, for example `agent-sdk-dev:new-sdk-app`) and two Claude Code built-ins that have no folder on disk (`security-review`, `claude-api`). Plugin skills keep their prefix (`design:`, `superpowers:`, `mcp-server-dev:`, …). `tools/check_skills.py` verifies them on each machine (§8.4).
 
+**Never preload `security-review` into a worker (found in T3.1).** It is a Claude Code built-in whose content runs `git diff origin/HEAD...` when it loads, so a worker that preloads it fails to start in any repo without an `origin` remote. It stays a menu item, and workers can still invoke it through the `Skill` tool. `build.py` rejects it in `worker.skills`.
+
 | Agent | Menu skills | Worker preload (≤ 5) |
 |---|---|---|
 | **Priya** — Python Backend | `fastapi`, `fastapi-templates`, `api-and-interface-design`, `pydantic`, `uv`, `python-project-structure`, `python-design-patterns`, `python-type-safety`, `python-error-handling`, `python-resilience`, `python-configuration`, `async-python-patterns`, `python-background-jobs`, `python-observability`, `logfire-instrumentation`, `supabase:supabase-postgres-best-practices`, `superpowers:test-driven-development` | `fastapi`, `api-and-interface-design`, `python-type-safety`, `async-python-patterns`, `superpowers:test-driven-development` |
@@ -256,8 +258,8 @@ The skills each agent uses: they appear in its `customize.toml` menu, and a subs
 | **Ally** — Accessibility | `accesslint-audit`, `accesslint-scan`, `accesslint-diff`, `wcag-audit-patterns`, `screen-reader-testing`, `fixing-accessibility`, `ui-a11y` | `accesslint-scan`, `wcag-audit-patterns`, `ui-a11y` |
 | **Eve** — LLM Evaluator | `llm-evaluation`, `advanced-evaluation`, `eval-harness-first`, `comparative-evaluation`, `behavioral-consistency`, `langchain-eval-engineering`, `logfire-evals`, `prompt-versioning`, `failure-taxonomy`, `heuristic-evaluation-ai` | `llm-evaluation`, `eval-harness-first`, `advanced-evaluation` |
 | **Rex** — Release Gate | `superpowers:verification-before-completion`, `webapp-testing`, `code-review-and-quality` | `superpowers:verification-before-completion` |
-| **Sam** — AppSec | `security-review`, `security-and-hardening`, `semgrep`, `codeql`, `sarif-parsing`, `taint-trace`, `variant-analysis`, `differential-review`, `entry-point-analyzer`, `supply-chain-risk-auditor`, `cvss-scoring`, `vulnerability-triage-brocards`, `sharp-edges`, `better-auth-best-practices` | `security-review`, `semgrep`, `differential-review`, `supply-chain-risk-auditor` |
-| **Iris** — AI Security | `instruction-surface-security`, `agentic-actions-auditor`, `guardrail-design`, `harm-anticipation`, `security-review`, `semgrep` | `instruction-surface-security`, `guardrail-design`, `security-review` |
+| **Sam** — AppSec | `security-review`, `security-and-hardening`, `semgrep`, `codeql`, `sarif-parsing`, `taint-trace`, `variant-analysis`, `differential-review`, `entry-point-analyzer`, `supply-chain-risk-auditor`, `cvss-scoring`, `vulnerability-triage-brocards`, `sharp-edges`, `better-auth-best-practices` | `semgrep`, `differential-review`, `supply-chain-risk-auditor`, `taint-trace` |
+| **Iris** — AI Security | `instruction-surface-security`, `agentic-actions-auditor`, `guardrail-design`, `harm-anticipation`, `security-review`, `semgrep` | `instruction-surface-security`, `guardrail-design`, `semgrep` |
 | **Kai** — Pentester | `security-review`, `cvss-scoring`, `entry-point-analyzer`, `webapp-testing` | `entry-point-analyzer`, `cvss-scoring` |
 
 ---
@@ -634,7 +636,7 @@ skills: {{worker.skills | join(", ")}}
 | # | Risk / question | Mitigation / how resolved |
 |---|---|---|
 | R1 | `when` gates may not evaluate plain-language conditions as intended | Verified in pilot (plan, Phase 4). Fallback: the layer instruction itself returns "no findings — not applicable" |
-| R2 | The subagent `skills:` frontmatter field may not exist in the installed Claude Code | `build.py --no-preload`; workers call skills through the `Skill` tool |
+| R2 | The subagent `skills:` frontmatter field may not exist in the installed Claude Code | **Resolved in T3.1 (Claude Code 2.1.331):** preloaded skill content is in the worker's context. `--no-preload` stays for older versions. Never preload `security-review` (§5) |
 | R3 | Menu `skill =` with plugin-prefixed names (`design:design-critique`) may not resolve | **Resolved in T1.7 (Claude Code 2.1.331):** `superpowers:test-driven-development` and `supabase:supabase-postgres-best-practices` dispatch directly from `skill =`. No prompt fallback needed in Claude Code (Antigravity: R11) |
 | R4 | Context and token cost | 12 KB cap, on-demand references, fresh-context workers |
 | R5 | Upstream drift or removal | Pinned commits, sha256 lock, vendored copies, monthly `--check-updates` |
