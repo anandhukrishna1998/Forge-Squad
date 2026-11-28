@@ -380,7 +380,7 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 - [x] T2.3 sanitize.py
 - [x] T2.4 build.py
 - [x] T2.5 check_skills.py
-- [ ] T2.6 Custom agents: Paula, Eve, Iris
+- [x] T2.6 Custom agents: Paula, Eve, Iris
 - [x] T2.7 Generate + smoke-test all agents
 - [x] T2.8 make validate
 - [ ] T3.1 Workers (R2)
