@@ -83,3 +83,16 @@ Findings:
 
 Fix found: `on_complete` first resolved empty, because TOML assigns any key written after a `[[workflow.review_layers]]` header to that last layer table. The template now writes `on_complete` before the layer tables, and a test checks the resolved shape.
 Not covered by the spec yet: `oneshot_review_layers` (BMAD's review for tiny changes). A build fact keeps specialist-domain stories off the one-shot route instead.
+
+### T3.2 Story metadata override (2026-11-28)
+
+Sandbox inputs: a 30-line PRD and architecture for a "Notes" API with a fake (offline) LLM summarizer. `bmad-create-epics-and-stories` ran headless in one session (23 turns), with `_bmad/custom/bmad-create-epics-and-stories.toml` installed.
+
+| Story | `domain` | `test_types` |
+|---|---|---|
+| 1.1 Create and Read a Note | python-backend | [unit, api] |
+| 1.2 List Notes Newest First with Pagination | python-backend | [unit, api] |
+| 1.3 Delete a Note and Check CRUD Latency | python-backend | [unit, api, perf] |
+| 1.4 Summarize a Note with the Configured LLM Provider | [python-backend, ai] | [unit, api, ai-eval, security] |
+
+**Pass**: every story carries both fields in the agreed format directly under its heading, the backend stories include unit and api, the AI story includes ai-eval, and the acceptance criteria are Given/When/Then.

@@ -384,7 +384,7 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 - [x] T2.7 Generate + smoke-test all agents
 - [x] T2.8 make validate
 - [x] T3.1 Workers (R2)
-- [ ] T3.2 Story metadata override
+- [x] T3.2 Story metadata override
 - [x] T3.3 bmad-build.toml
 - [x] T3.4 BMAD agent overrides
 - [ ] T3.5 install-into-project.sh
