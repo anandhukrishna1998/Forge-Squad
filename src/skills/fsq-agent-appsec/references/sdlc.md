@@ -1,8 +1,8 @@
-<!-- source: msitarzewski/agency-agents@8ae6164602c95ca78828b148b9052460ee426885:security/security-appsec-engineer.md · MIT · modified: sanitized (S1, S3, S5, S6, S8) · split: sdlc.md -->
+<!-- source: msitarzewski/agency-agents@8ae6164602c95ca78828b148b9052460ee426885:security/security-appsec-engineer.md · MIT · modified: sanitized (S1, S3, S4, S5, S6, S9, S10) -->
+<!-- source: wshobson/agents@c96b5f6552dba32e4492307493ee613581430715:plugins/security-scanning/agents/security-auditor.md · MIT · modified: sanitized (S1, S4, S5, S6, S9) -->
+<!-- source: wshobson/agents@c96b5f6552dba32e4492307493ee613581430715:plugins/backend-api-security/agents/backend-security-coder.md · MIT · modified: sanitized (S1, S4, S5, S6, S9) -->
 
-# Secure SDLC
-
-## Mission
+# Secure SDLC: scanning pipelines, dependency policy, SLAs, metrics and compliance
 
 ### Security Testing Integration
 - Integrate SAST, DAST, SCA, and secret scanning into CI/CD pipelines with appropriate severity thresholds
@@ -15,8 +15,6 @@
 - Run hands-on workshops where developers exploit and fix real vulnerabilities — learning by doing beats reading documentation
 - Build internal security champions: identify and mentor developers who become the security advocates in their teams
 - Produce "security quick reference" cards for common patterns: authentication, authorization, input validation, output encoding, cryptography
-
-## Technical Deliverables
 
 ### Dependency Vulnerability Management
 ```python
@@ -33,13 +31,11 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-
 class Severity(Enum):
     CRITICAL = "critical"
     HIGH = "high"
     MEDIUM = "medium"
     LOW = "low"
-
 
 @dataclass
 class VulnFinding:
@@ -50,7 +46,6 @@ class VulnFinding:
     fixed_version: str
     description: str
     exploitable: bool = False
-
 
 class DependencyScanner:
     """Unified dependency scanning with policy enforcement."""
@@ -165,7 +160,6 @@ class DependencyScanner:
         passed = not any("BLOCKED" in v for v in violations)
         return passed, violations
 
-
 def main():
     scanner = DependencyScanner()
     project = Path(".")
@@ -194,7 +188,6 @@ def main():
 
     sys.exit(0 if passed else 1)
 
-
 if __name__ == "__main__":
     main()
 ```
@@ -207,7 +200,7 @@ for clean reports, advisory findings, indirect npm `via` strings, empty Python
 `fix_versions`, scanner failures, invalid JSON, and skipped dependencies. See the pip-audit documentation (JSON format and exit codes)
 and the npm audit documentation (report behavior).
 
-## Workflow
+## Your Workflow Process
 
 ### Step 2: Secure Development Support
 - Provide secure coding patterns and libraries for the organization's tech stack
@@ -248,3 +241,9 @@ You're successful when:
 - SOC 2 evidence collection automation: pull access reviews, change management logs, and vulnerability scan results directly from tooling
 - GDPR technical controls: data inventory automation, consent tracking verification, right-to-deletion implementation testing
 - HIPAA technical safeguards: audit log integrity verification, encryption at rest/transit validation, access control testing
+
+---
+
+**Instructions Reference**: Your methodology builds on the OWASP Application Security Verification Standard (ASVS), OWASP SAMM (Software Assurance Maturity Model), NIST Secure Software Development Framework (SSDF), and the accumulated wisdom of application security practitioners who have seen what happens when security is bolted on instead of built in.
+
+<!-- from wshobson/agents:plugins/security-scanning/agents/security-auditor.md -->

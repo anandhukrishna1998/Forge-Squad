@@ -169,4 +169,64 @@ licenses:
   VoltAgent/awesome-claude-code-subagents: MIT
   msitarzewski/agency-agents: MIT
   wshobson/agents: MIT
-approvals: []
+approvals:
+- repo: msitarzewski/agency-agents
+  path: specialized/specialized-mcp-builder.md
+  rule: pip-install
+  line: '# MCP Python SDK 1.x: pip install ''mcp>=1,<2'' httpx'
+  status: approved
+  note: Comment in an example naming the official MCP Python SDK package; reference file only. Reviewed 2026-11-28.
+- repo: msitarzewski/agency-agents
+  path: specialized/specialized-mcp-builder.md
+  rule: url
+  line: f"https://api.github.com/repos/{repo}/issues",
+  status: approved
+  note: GitHub REST endpoint inside an example MCP tool; reference file only. Reviewed 2026-11-28.
+- repo: msitarzewski/agency-agents
+  path: testing/testing-accessibility-auditor.md
+  rule: npx
+  line: npx @axe-core/cli http://localhost:8000 --tags wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa
+  status: approved
+  note: Well-known accessibility CLI (Deque axe-core) run against localhost only. Reviewed 2026-11-28.
+- repo: msitarzewski/agency-agents
+  path: testing/testing-accessibility-auditor.md
+  rule: npx
+  line: npx lighthouse http://localhost:8000 --only-categories=accessibility --output=json
+  status: approved
+  note: Google Lighthouse CLI run against localhost only. Reviewed 2026-11-28.
+- repo: msitarzewski/agency-agents
+  path: testing/testing-accessibility-auditor.md
+  rule: url
+  line: WCAG tag selected. Use the [axe-core tag inventory](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#axe-core-tags)
+  status: approved
+  note: Official axe-core documentation link. Reviewed 2026-11-28.
+- repo: msitarzewski/agency-agents
+  path: testing/testing-accessibility-auditor.md
+  rule: url
+  line: and the [WCAG conformance requirements](https://www.w3.org/TR/WCAG22/#conformance-reqs)
+  status: approved
+  note: Official W3C WCAG 2.2 link. Reviewed 2026-11-28.
+- repo: msitarzewski/agency-agents
+  path: testing/testing-accessibility-auditor.md
+  rule: url
+  line: npx @axe-core/cli http://localhost:8000 --tags wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa
+  status: approved
+  note: Localhost target for the axe scan. Reviewed 2026-11-28.
+- repo: msitarzewski/agency-agents
+  path: testing/testing-accessibility-auditor.md
+  rule: url
+  line: npx lighthouse http://localhost:8000 --only-categories=accessibility --output=json
+  status: approved
+  note: Localhost target for the Lighthouse audit. Reviewed 2026-11-28.
+- repo: msitarzewski/agency-agents
+  path: testing/testing-performance-benchmarker.md
+  rule: url
+  line: const baseUrl = __ENV.BASE_URL || 'http://localhost:3000';
+  status: approved
+  note: Localhost default base URL in the k6 example. Reviewed 2026-11-28.
+- repo: wshobson/agents
+  path: plugins/ship-mate/agents/playwright.md
+  rule: npx
+  line: npx playwright test playwright-tests/[feature-name].spec.ts
+  status: approved
+  note: Runs the project's own Playwright tests; no third-party code beyond the test runner the project already uses. Reviewed 2026-11-28.

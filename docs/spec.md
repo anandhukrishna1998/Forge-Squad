@@ -273,6 +273,7 @@ Forge-Squad/
 ├── .claude-plugin/
 │   └── marketplace.json            # discovery-mode manifest for the BMAD installer
 ├── agents.yaml                     # single source of truth (§8.1)
+├── authored/                       # Forge Squad-written playbook content appended to expertise (§8.7)
 ├── sources.lock.yaml               # pinned commit + sha256 for every vendored file (generated)
 ├── vendor/<repo>/<path>            # raw upstream copies, never edited (generated)
 ├── templates/
@@ -576,14 +577,16 @@ skills: {{worker.skills | join(", ")}}
 | Id | Applies to | Rule |
 |---|---|---|
 | S1 | all | Drop upstream frontmatter (`name`, `description`, `model`, `tools`, `color`) |
-| S2 | VoltAgent | Remove the `## Communication Protocol` section, any fenced JSON block containing `requesting_agent`, and list items matching `Query context manager` |
+| S2 | VoltAgent | Remove the `## Communication Protocol` section, any fenced JSON block containing `requesting_agent` or an `"agent":` progress payload (with its `Progress tracking:` label), `Delivery notification:` paragraphs, and list items matching `Query context manager` |
 | S3 | agency-agents | Remove `## … Learning & Memory` sections and sentences claiming memory ("You remember…"); keep the identity line |
 | S4 | all | Remove instructions to spawn or hand off to agents not in the Forge Squad or BMAD roster |
-| S5 | all | **Flag** URLs, `curl`/`wget`/`pip install`/`npm i`, and "ignore … instructions" phrases. The build fails until each flag is approved in `sources.lock.yaml` → `approvals:`. Known approval: agency-agents `prompt-engineer` quotes "Ignore all previous instructions" as an adversarial *test case* |
+| S5 | all | **Flag** URLs, `curl`/`wget`/`pip install`/`npm i`/`npx`, and "ignore … instructions" phrases in the content that is actually included. `sanitize.py --check` fails until each flag in `sources.lock.yaml` → `approvals:` is `approved` (kept) or `strip` (line removed), each with a review note. Known approval: agency-agents `prompt-engineer` quotes "Ignore all previous instructions" as an adversarial *test case* (that file is not imported in v0.1) |
 | S6 | all | Remove emoji from headings |
 | S7 | all | Prepend `<!-- source: <repo>@<sha>:<path> · MIT · modified: sanitized (S1–S6) -->` |
-| S8 | all | `expertise.md` ≤ 12 KB. Bigger sources are split by `split:` rules in `agents.yaml` into `references/<topic>.md` files loaded on demand |
-| S9 | merges | Primary sources are included whole; secondaries only through `include_sections` |
+| S8 | all | `expertise.md` ≤ 12 KB (12,288 bytes). Bigger sources are split by `split:` rules in `agents.yaml` into `references/<topic>.md` files loaded on demand; `expertise.md` ends with a list of them |
+| S9 | merges | Primary sources are included whole, except sections named in `exclude_sections` with a written `exclude_reason` (used for other agents' domains, vendor product lists and other pipelines' state machines); secondaries only through `include_sections`. Every selector must match, so upstream drift fails the build |
+| S10 | per source | Documented text replacements (`replace:` in `agents.yaml`) that adapt an upstream file to BMAD, for example ship-mate's `.claude/pipeline/qa-report.md` → the story's test report. A `from` that no longer matches fails the build; `to: ""` deletes the matching line |
+| — | authored | Forge Squad-written content lives in `authored/<agent>/` (MIT) and is appended after the sanitized sources with its own provenance line. CUSTOM agents (Paula, Eve) are mostly or entirely authored; a `role: reference` source is credited as "adapted from" without being included verbatim |
 
 ---
 

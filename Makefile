@@ -10,7 +10,7 @@ import:
 	$(UV) run tools/import_sources.py
 
 sanitize:
-	@echo "sanitize: not implemented yet (T2.3)"
+	$(UV) run tools/sanitize.py --check
 
 build:
 	@echo "build: not implemented yet (T2.4)"

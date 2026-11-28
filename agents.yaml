@@ -442,7 +442,11 @@ agents:
              {from: "Read orchestrator-output.md, AGENTS.md (QA Agent section), and architect-plan.md Test Plan. Build a complete test checklist before starting.", to: "Read the spec file and every file in its `context:`, AGENTS.md if present, and the test strategy in the architecture document. Build a complete test checklist before starting."},
              {from: "**From orchestrator-output.md:**", to: "**From the spec:**"},
              {from: "Write `.claude/pipeline/qa-report.md`:", to: "Write the e2e test report (see Test Report Contract) with this structure:"}]}
-        - {<<: *agy, path: testing/testing-evidence-collector.md, role: secondary, include_sections: ["Your Core Beliefs", "Your \"AUTOMATIC FAIL\" Triggers"]}
+        - {<<: *agy, path: testing/testing-evidence-collector.md, role: secondary, include_sections: ["Your Core Beliefs", "Your \"AUTOMATIC FAIL\" Triggers"],
+           replace: [
+             {from: "- Don't add luxury requirements that weren't in the original spec", to: "- Don't add requirements that weren't in the original spec"},
+             {from: "- \"Luxury/premium\" claims without visual evidence", to: ""},
+             {from: "- Basic styling claimed as \"luxury\"", to: ""}]}
       split:
         - {file: qa-report-template.md, title: "QA report structure", sections: ["4. Write QA Report"]}
       authored: [authored/_shared/test-report-contract.md]
@@ -523,11 +527,12 @@ agents:
     help: {code: A11, description: "WCAG 2.2 AA audits: automated scans plus keyboard and screen-reader checks.", phase: ship, preceded_by: bmad-build, followed_by: bmad-code-review}
     expertise:
       sources:
-        - {<<: *agy, path: testing/testing-accessibility-auditor.md, role: primary, exclude_sections: ["Cross-Agent Collaboration"], exclude_reason: "S4: refers to agents outside the Forge Squad and BMAD roster"}
+        - {<<: *agy, path: testing/testing-accessibility-auditor.md, role: primary}
         - {<<: *wsh, path: plugins/ui-design/agents/accessibility-expert.md, role: secondary, include_sections: ["Keyboard Navigation & Focus Management", "Color & Visual Accessibility"]}
         - {<<: *wsh, path: plugins/accessibility-compliance/agents/ui-visual-validator.md, role: secondary, include_sections: ["Core Principles", "Mandatory Verification Checklist"]}
       split:
         - {file: audit-templates.md, title: "Audit report, screen-reader and keyboard audit templates", sections: ["Your Audit Deliverables"]}
+        - {file: compliance-and-integration.md, title: "Legal and regulatory scope, design-system accessibility and CI integration", sections: ["Advanced Capabilities"]}
       authored: [authored/_shared/test-report-contract.md]
     menu:
       - {code: AA, description: "Full accessibility audit (report or fix mode)", skill: accesslint-audit}
@@ -722,6 +727,7 @@ agents:
       authored: [authored/fsq-agent-ai-security/agent-threat-model.md]
       split:
         - {file: failure-mode-examples.md, title: "AI-generated code failure modes with vulnerable and fixed code", sections: ["Your Technical Deliverables"]}
+        - {file: scan-workflow.md, title: "Scan-fix-rescan workflow, success metrics and advanced taint analysis", sections: ["Your Workflow Process", "Your Success Metrics", "Advanced Capabilities"]}
         - {file: tool-policies.md, title: "Delegation, fail-closed authorization and Cedar-style tool policies", sections: ["Delegation & Authorization Chains", "Fail-Closed Authorization", "How to Help", "Development project (scoped writes, no destructive commands)", "Auditing Existing Policies"]}
     menu:
       - {code: IS, description: "Audit the instruction surface for injection", skill: instruction-surface-security}

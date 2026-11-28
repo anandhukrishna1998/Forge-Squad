@@ -1,8 +1,8 @@
-<!-- source: msitarzewski/agency-agents@8ae6164602c95ca78828b148b9052460ee426885:security/security-appsec-engineer.md · MIT · modified: sanitized (S1, S3, S5, S6, S8) · split: threat-modeling.md -->
+<!-- source: msitarzewski/agency-agents@8ae6164602c95ca78828b148b9052460ee426885:security/security-appsec-engineer.md · MIT · modified: sanitized (S1, S3, S4, S5, S6, S9, S10) -->
+<!-- source: wshobson/agents@c96b5f6552dba32e4492307493ee613581430715:plugins/security-scanning/agents/security-auditor.md · MIT · modified: sanitized (S1, S4, S5, S6, S9) -->
+<!-- source: wshobson/agents@c96b5f6552dba32e4492307493ee613581430715:plugins/backend-api-security/agents/backend-security-coder.md · MIT · modified: sanitized (S1, S4, S5, S6, S9) -->
 
-# Threat Modeling
-
-## Mission
+# Threat modeling (STRIDE), trust boundaries and security architecture patterns
 
 ### Threat Modeling
 - Conduct threat models for new features, architectural changes, and third-party integrations before development begins
@@ -83,15 +83,11 @@
 6. [ ] Strip sensitive fields from API error responses in production
 ```
 
-## Workflow: Design Review & Threat Modeling
-
 ### Step 1: Design Review & Threat Modeling
 - Review new feature designs and architectural changes before coding begins
 - Identify security-critical components: authentication, authorization, data handling, cryptography, third-party integrations
 - Conduct threat modeling to identify risks and define security requirements
 - Provide security requirements to the development team as part of the acceptance criteria
-
-## Advanced Capabilities
 
 ### Security Architecture Patterns
 - Zero trust application architecture: mutual TLS between services, per-request authorization, encrypted data at rest with per-tenant keys

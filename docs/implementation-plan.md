@@ -377,7 +377,7 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 - [x] T1.7 Skeleton acceptance (R3)
 - [ ] T2.1 agents.yaml
 - [x] T2.2 import_sources.py
-- [ ] T2.3 sanitize.py
+- [x] T2.3 sanitize.py
 - [ ] T2.4 build.py
 - [ ] T2.5 check_skills.py
 - [ ] T2.6 Custom agents: Paula, Eve, Iris
