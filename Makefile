@@ -1,11 +1,13 @@
-# Forge Squad build targets (spec §6). Tooling lands in Phase 2.
-.PHONY: help import sanitize build check validate sandbox
+# Forge Squad build targets (spec §6).
+.PHONY: help import sanitize build check test validate sandbox
+
+UV ?= uv
 
 help:
-	@echo "Targets: import sanitize build check validate sandbox"
+	@echo "Targets: import sanitize build check test validate sandbox"
 
 import:
-	@echo "import: not implemented yet (T2.2)"
+	$(UV) run tools/import_sources.py
 
 sanitize:
 	@echo "sanitize: not implemented yet (T2.3)"
@@ -15,6 +17,9 @@ build:
 
 check:
 	@echo "check: not implemented yet (T2.5)"
+
+test:
+	$(UV) run pytest -q
 
 validate:
 	@echo "validate: not implemented yet (T2.8)"
