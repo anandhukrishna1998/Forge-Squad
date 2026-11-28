@@ -385,8 +385,8 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 - [x] T2.8 make validate
 - [x] T3.1 Workers (R2)
 - [ ] T3.2 Story metadata override
-- [ ] T3.3 bmad-build.toml
-- [ ] T3.4 BMAD agent overrides
+- [x] T3.3 bmad-build.toml
+- [x] T3.4 BMAD agent overrides
 - [ ] T3.5 install-into-project.sh
 - [ ] T3.6 Wiring acceptance
 - [ ] T4.1 Pilot "DocDesk"

@@ -127,3 +127,17 @@ def test_validation_requires_dw_for_workers_when_overridden():
     a = cfg["agents"][1]
     a["menu"].append({"code": "DW", "description": "custom", "prompt": "x"})  # explicit DW is respected
     assert not [e for e in build.validate(cfg, ROOT) if "DW" in e]
+
+
+def test_project_overrides_resolve_shape(rendered):
+    """bmad-build.toml: handoff, on_complete and facts must sit in [workflow], not inside a review layer."""
+    w = tomllib.loads(rendered[ROOT / "project-overrides/_bmad/custom/bmad-build.toml"])["workflow"]
+    assert w["implementation_handoff"].startswith("Read the frontmatter of {spec_file}")
+    assert w["on_complete"].strip().startswith("Forge Squad definition of done")
+    assert [l["id"] for l in w["review_layers"]] == ["fsq-appsec", "fsq-ai-security", "fsq-a11y", "fsq-test-quality"]
+    assert all(set(l) <= {"id", "name", "when", "instruction"} for l in w["review_layers"])
+    assert {l["id"] for l in w["review_layers"] if "when" in l} == {"fsq-ai-security", "fsq-a11y"}
+    for l in w["review_layers"]:
+        assert "FULL MODE" in l["instruction"] and "INLINE MODE" in l["instruction"] and "{diff_file}" in l["instruction"]
+    e = tomllib.loads(rendered[ROOT / "project-overrides/_bmad/custom/bmad-create-epics-and-stories.toml"])["workflow"]
+    assert any("`domain:`" in f for f in e["persistent_facts"]) and any("`test_types:`" in f for f in e["persistent_facts"])

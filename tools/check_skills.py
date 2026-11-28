@@ -35,6 +35,10 @@ def references(root: Path = ROOT) -> dict[str, list[str]]:
         for item in tomllib.loads(toml_path.read_text(encoding="utf-8"))["agent"].get("menu", []):
             if item.get("skill"):
                 refs[item["skill"]].append(f"{agent} {item['code']}")
+    for toml_path in sorted((root / "project-overrides/_bmad/custom").glob("*.toml")):
+        for item in tomllib.loads(toml_path.read_text(encoding="utf-8")).get("agent", {}).get("menu", []):
+            if item.get("skill"):
+                refs[item["skill"]].append(f"{toml_path.stem} (override) {item['code']}")
     for a in load_agents(root)["agents"]:
         for s in (a.get("worker") or {}).get("skills") or []:
             refs[s].append(f"{a['code']} worker")

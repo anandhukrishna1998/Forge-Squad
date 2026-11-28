@@ -1,0 +1,6 @@
+{#- Host-aware launch (spec §3.3, §7.2): full mode = named Claude Code worker; inline mode = playbook. -#}
+{% macro launch(w, prompt_intro="with this prompt") -%}
+Launch the `{{ w.name }}` specialist {{ prompt_intro }}:
+- FULL MODE: if a subagent named exactly `{{ w.name }}` is available (Claude Code: `.claude/agents/{{ w.name }}.md`), launch it with no prior conversation context.
+- INLINE MODE: otherwise, launch a generic context-free subagent if the host has one (else do the work yourself in this session, and finish it before starting anything else), and put this line first in the prompt: "First read `{project-root}/<skills-dir>/{{ w.code }}/references/expertise.md` completely and follow it as your playbook", where `<skills-dir>` is whichever of `.claude/skills`, `.agent/skills` or `.agents/skills` contains `{{ w.code }}/`.
+{%- endmacro %}

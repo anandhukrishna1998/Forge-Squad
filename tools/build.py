@@ -13,6 +13,7 @@ import argparse
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -133,8 +134,9 @@ def validate(config: dict[str, Any], root: Path) -> list[str]:
             errs.append(f"{code}: testers need test_types")
         w = a.get("worker")
         if w:
-            if not re.fullmatch(r"fsq-[a-z0-9-]+", w.get("name", "")):
-                errs.append(f"{code}: worker name must match fsq-<name>")
+            if w.get("name") != "fsq-" + code.removeprefix("fsq-agent-"):
+                errs.append(f"{code}: worker must be named fsq-{code.removeprefix('fsq-agent-')} "
+                            "(inline mode derives the playbook folder from it, spec §7.2)")
             if w.get("name") in seen_workers:
                 errs.append(f"{code}: duplicate worker name {w.get('name')}")
             seen_workers.add(w.get("name"))
@@ -260,6 +262,47 @@ def render_marketplace(config: dict[str, Any]) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
+def render_overrides(config: dict[str, Any], e: jinja2.Environment, root: Path) -> dict[Path, str]:
+    """project-overrides/_bmad/custom/*.toml (spec §7, §4.5)."""
+    o = config["overrides"]
+    by_code = {a["code"]: a for a in config["agents"]}
+
+    def worker(code: str) -> dict[str, str]:
+        a = by_code[code]
+        if not a.get("worker"):
+            raise BuildError(f"overrides reference {code}, which has no worker")
+        return {"name": a["worker"]["name"], "code": code}
+
+    out_dir = root / "project-overrides/_bmad/custom"
+    files: dict[Path, str] = {}
+    files[out_dir / "bmad-create-epics-and-stories.toml"] = e.get_template(
+        "overrides/bmad-create-epics-and-stories.toml.j2").render(facts=o["epics_facts"])
+    layers = [{**l, "worker": worker(l["agent"]), "when": l.get("when")} for l in o["review_layers"]]
+    files[out_dir / "bmad-build.toml"] = e.get_template("overrides/bmad-build.toml.j2").render(
+        facts=o["build_facts"], domains=[(d, worker(c)) for d, c in o["domains"].items()],
+        layers=layers, testers=[(t, worker(c)) for t, c in o["testers"].items()], gate=worker(o["gate"]))
+    squad = "\n".join(f"| {a['icon']} {a['name']} | {a['title']} | `{a['code']}` | "
+                       f"{('`' + a['worker']['name'] + '`') if a.get('worker') else 'persona only'} |" for a in config["agents"])
+    squad_prompt = ("Show this table, then explain in two sentences how bmad-build uses the squad (routing by `domain`, "
+                    "review layers, testers and Rex's release gate):\n\n| Agent | Role | Persona skill | Worker |\n|---|---|---|---|\n" + squad)
+    domain_map = ", ".join(f"{d} → `{worker(c)['name']}`" for d, c in o["domains"].items())
+    delegate_prompt = (f"Ask for the active spec if it is not known and read its frontmatter `domain`. Map it: {domain_map}. "
+                       "Hand the spec to that specialist exactly as the `implementation_handoff` in `_bmad/custom/bmad-build.toml` "
+                       "describes (full mode with the named worker, inline mode with its playbook), then review its report against the spec.")
+    files[out_dir / "bmad-agent-dev.toml"] = e.get_template("overrides/agent-dev.toml.j2").render(
+        facts=o["dev_facts"], squad_prompt=squad_prompt, delegate_prompt=delegate_prompt)
+    files[out_dir / "bmad-agent-architect.toml"] = e.get_template("overrides/agent-architect.toml.j2").render(facts=o["architect_facts"])
+    files[out_dir / "bmad-agent-pm.toml"] = e.get_template("overrides/agent-pm.toml.j2").render(facts=o["pm_facts"])
+    files[out_dir / "bmad-agent-ux-designer.toml"] = e.get_template("overrides/agent-ux-designer.toml.j2").render(
+        facts=o["ux_facts"], menu=o["ux_menu"])
+    for path, text in files.items():
+        try:
+            tomllib.loads(text)
+        except tomllib.TOMLDecodeError as exc:
+            raise BuildError(f"{path.name}: generated TOML does not parse: {exc}") from exc
+    return files
+
+
 def render_all(root: Path = ROOT, preload: bool = True) -> dict[Path, str]:
     config = load_agents(root)
     errs = validate(config, root)
@@ -284,6 +327,7 @@ def render_all(root: Path = ROOT, preload: bool = True) -> dict[Path, str]:
     out[root / "src/skills/module.yaml"] = render_module_yaml(config)
     out[root / "src/skills/module-help.csv"] = render_help_csv(config)
     out[root / ".claude-plugin/marketplace.json"] = render_marketplace(config)
+    out.update(render_overrides(config, e, root))
     return out
 
 

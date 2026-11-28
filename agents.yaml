@@ -750,3 +750,66 @@ agents:
       review: true
       dw_task: "ask it to review read-only for prompt-injection sinks, over-broad tool or MCP permissions, unsafe handling of model output, secrets reaching the model or browser, unbounded agent loops and missing human-approval gates, and return findings with file:line"
       skills: [instruction-surface-security, guardrail-design, semgrep]  # not security-review: see spec §5 (T3.1)
+
+# ───────────────────────────── BMAD project overrides (spec §7, §4.5) ─────────────────────────────
+# Rendered by tools/build.py into project-overrides/_bmad/custom/*.toml.
+overrides:
+  # story domain → builder agent (spec §7.2); order is the documented list order
+  domains:
+    python-backend: fsq-agent-python-backend
+    frontend: fsq-agent-frontend
+    ui: fsq-agent-ui-designer
+    ai: fsq-agent-ai-engineer
+    mcp: fsq-agent-mcp-engineer
+    agentic: fsq-agent-agentic-architect
+  # test type → tester agent for on_complete (spec §7.4)
+  testers:
+    "unit, integration": fsq-agent-unit-tester
+    api: fsq-agent-api-tester
+    e2e: fsq-agent-e2e-tester
+    perf: fsq-agent-perf-tester
+    ai-eval: fsq-agent-ai-evaluator
+    a11y: fsq-agent-a11y-tester
+  gate: fsq-agent-reality-checker
+  review_layers:
+    - id: fsq-appsec
+      name: "AppSec Review (Sam)"
+      agent: fsq-agent-appsec
+      prompt: "Review the diff for OWASP Top 10 issues, authn/authz gaps, injection, secrets, unsafe deserialization and risky dependencies. Output a Markdown list of findings, each with a CWE id and file:line."
+    - id: fsq-ai-security
+      name: "AI & Agent Security (Iris)"
+      agent: fsq-agent-ai-security
+      when: "the diff touches prompts, LLM or embedding calls, tool definitions, MCP servers or agent code"
+      prompt: "Review the diff for prompt-injection sinks (untrusted text reaching model instructions), over-broad tool or MCP permissions, missing output validation, secrets reaching the model or browser, unbounded agent loops and missing human-approval gates. Findings only, each with file:line and an OWASP LLM id."
+    - id: fsq-a11y
+      name: "Accessibility (Ally)"
+      agent: fsq-agent-a11y-tester
+      when: "the diff touches UI components, templates or styles"
+      prompt: "Review the diff against WCAG 2.2 AA: semantics, labels and names, focus order, keyboard access, contrast and motion. Findings only, each with the WCAG criterion and file:line."
+    - id: fsq-test-quality
+      name: "Test Quality (Tess)"
+      agent: fsq-agent-unit-tester
+      prompt: "For the diff, does every changed behaviour have a meaningful test? Are assertions specific, are edge and error paths covered, and are there tests that can never fail? Findings only, each with file:line."
+  epics_facts:
+    - "Every story declares `domain:` — one of python-backend | frontend | ui | ai | mcp | agentic | infra — or an ordered list (backend → ai/mcp/agentic → frontend) when it spans several."
+    - "Every story declares `test_types:` from unit | integration | api | e2e | a11y | perf | ai-eval | security. Backend stories always include unit and api; UI stories always include e2e and a11y; AI stories always include ai-eval."
+    - "Acceptance criteria use Given/When/Then; each criterion names the test type that proves it."
+    - "Write the two fields on their own lines directly under each story heading, exactly like this: `**domain:** python-backend` and `**test_types:** [unit, api]` (a list domain is written `[python-backend, ai]`)."
+  build_facts:
+    - "When writing the spec, copy the story's `domain` and `test_types` into the spec frontmatter as YAML (for example `domain: python-backend` and `test_types: [unit, api]`)."
+    - "A spec whose `domain` maps to a Forge Squad specialist always takes the dispatch route, never `oneshot`, so the specialist hand-off, the review layers and the definition of done all run."
+  dev_facts:
+    - "Forge Squad specialists are installed in this project. bmad-build routes each story to them by its `domain` (python-backend → Priya, frontend → Leo, ui → Uma, ai → Ada, mcp → Max, agentic → Nova), runs AppSec (Sam), AI Security (Iris), Accessibility (Ally) and Test Quality (Tess) review layers, and finishes with the story's testers and Rex's release gate."
+  architect_facts:
+    - "Default stack unless the PRD says otherwise: Python 3.12+ with FastAPI, Pydantic v2 and uv for services; React or Next.js with TypeScript for UI; Postgres for data; LLM features through a provider SDK behind a thin adapter."
+    - "Record each component's story `domain` (python-backend, frontend, ui, ai, mcp, agentic, infra) in the architecture so epics and stories can be routed to Forge Squad specialists."
+    - "For agentic or MCP-heavy designs, consult Nova (fsq-agent-agentic-architect) or Max (fsq-agent-mcp-engineer) before locking the architecture."
+  pm_facts:
+    - "Every PRD includes these sections: \"AI behaviour & failure modes\" (what the model may and may not do, fallbacks, evaluation targets), \"Security & abuse cases\" (who could misuse the feature and how), and \"Test strategy\" (which test types prove each requirement)."
+  ux_facts:
+    - "Visual design (tokens, typography, layout grids, component specs) is handed to Uma (fsq-agent-ui-designer) once the UX flows are agreed."
+  ux_menu:
+    - {code: UJ, description: "Map a user journey", skill: "ux-superpowers:user-journey"}
+    - {code: PB, description: "Build research-based personas", skill: "ux-superpowers:persona-builder"}
+    - {code: UV, description: "Validate a design with users", skill: "ux-superpowers:ux-validate"}
+    - {code: UR, description: "Plan user research", skill: "design:user-research"}
