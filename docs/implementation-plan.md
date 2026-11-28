@@ -58,8 +58,8 @@ This way no tooling gets written against an integration that hasn't been checked
 ### T1.1 Module manifest files
 - **Do:** hand-write these from spec §8.2–§8.4, containing only Priya, Ada and Sam:
   - `.claude-plugin/marketplace.json`
-  - `src/module.yaml`
-  - `src/module-help.csv`
+  - `src/skills/module.yaml`
+  - `src/skills/module-help.csv` (both at the common parent of the skills; spec §2 item 2a)
 - **Done when:** the JSON and YAML parse, and the CSV has 13 columns per row.
 
 ### T1.2 Priya (`fsq-agent-python-backend`)
@@ -138,9 +138,9 @@ This way no tooling gets written against an integration that hasn't been checked
 
 ### T2.4 `tools/build.py`
 - **Do:**
-  - Validate `agents.yaml`: required fields; unique, 2-letter menu codes; `DW` present when there is a worker; `TR` present for testers.
+  - Validate `agents.yaml`: required fields; every SKILL.md `name:` equals its folder name (the installer silently skips mismatches, spec §2 item 2a); unique, 2-letter menu codes; `DW` present when there is a worker; `TR` present for testers.
   - Render `templates/SKILL.md.j2` (from the T0.4 fixture with Step 3b), `customize.toml.j2` and `worker.md.j2`.
-  - Regenerate `src/module.yaml` (keeping the hand-written header fields), `src/module-help.csv` and the `.claude-plugin/marketplace.json` skills list.
+  - Regenerate `src/skills/module.yaml` (keeping the hand-written header fields), `src/skills/module-help.csv` and the `.claude-plugin/marketplace.json` skills list.
   - `--no-preload` omits the worker `skills:` field (R2).
 - **Tests:**
   - golden-file tests against the Phase 1 hand-written agents;
@@ -287,7 +287,7 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 | "hey Priya" in Antigravity | Greets with icon and menu? |
 | Priya menu item `FA` (skill `fastapi`, unprefixed) after copying it to `.agent/skills/` by hand | Does a menu `skill =` item invoke a skill by name? |
 | Ask Antigravity to "run a fresh subagent that reads X and reports" | Are generic subagents available? Is the context really fresh? |
-| Read `{project-root}/_bmad/fsq/fsq-agent-python-backend/references/expertise.md` | Is the path present after install? (If not, adjust the playbook path in spec §7.2 to the real installed location) |
+| Read `{project-root}/.agent/skills/fsq-agent-python-backend/references/expertise.md` | Is the path present after install? (Claude Code equivalent confirmed in T1.6; if Antigravity differs, adjust the playbook path in spec §7.2) |
 
 - **Done when:** results are written to `docs/antigravity-probe.md`, and spec §12.5 is updated from "unverified" to the real outcome.
 

@@ -6,7 +6,7 @@
 |---|---|
 | **Status** | Draft v0.1, 2026-11-28 |
 | **Target** | BMad Method **v6.12.4** (stable) · **Claude Code** (full mode) · **Google Antigravity** (inline mode, §12) |
-| **Module code** | `fsq` (installs to `_bmad/fsq/`) |
+| **Module code** | `fsq` (`_bmad/fsq/` holds its config; persona skills go to the IDE skills folder) |
 | **Agent skill prefix** | `fsq-agent-*` (persona agents) |
 | **Worker prefix** | `fsq-*` (Claude Code subagents in `.claude/agents/`) |
 | **Companion doc** | [implementation-plan.md](implementation-plan.md) |
@@ -68,7 +68,7 @@ Verified on 2026-11-28 against BMAD `v6.12.4` source and the upstream repos at t
    - *With `src/skills/module.yaml` + `src/skills/module-help.csv`:* strategy 1 matches. The manifest records `name: fsq` with `localPath`, the module goes to `_bmad/fsq/`, our help CSV is used verbatim, and the roster reaches `_bmad/config.toml` as `[agents.fsq-agent-*] module = "fsq"`.
    - **Skill folders don't stay under `_bmad/<module>/`.** The listed skill folders are copied to `_bmad/fsq/<skill>/`, then moved into the IDE skills folder (`.claude/skills/<skill>/` for Claude Code). Afterwards `_bmad/fsq/` holds only `config.yaml` and `module-help.csv`. The same is true for BMM and TEA (`_bmad/bmm/` has no skill folders). So the inline-mode playbook path `{project-root}/_bmad/fsq/fsq-agent-<x>/references/expertise.md` (§3.3, §7.2, §12.5) **does not exist after install.** The playbook is at `{project-root}/<IDE skills dir>/fsq-agent-<x>/references/expertise.md`: `.claude/skills/` in Claude Code, `.agent/skills/` in Antigravity (§2 item 10).
    - A SKILL.md whose `name:` doesn't match its folder name is skipped without failing the install. `build.py` validation must check this.
-   - **Open decision (raised to the maintainer before T1.1):** where the module files go (move to `src/skills/`, or flatten skills to `src/<skill>/`) and how inline mode finds the playbook.
+   - **Decision (maintainer, 2026-11-28):** `module.yaml` and `module-help.csv` live in `src/skills/` (§6, §8.2, §8.4). Inline mode reads the playbook from the IDE skills folder (§3.3, §7.2).
 3. **An agent has two parts:**
    - `SKILL.md`: activation steps and a fixed name and title.
    - `customize.toml`: persona, principles, persistent facts, activation hooks and menu.
@@ -121,7 +121,7 @@ Verified on 2026-11-28 against BMAD `v6.12.4` source and the upstream repos at t
 
 | Layer | Artifact | Lives in | Used when |
 |---|---|---|---|
-| **Persona** | `src/skills/fsq-agent-<x>/SKILL.md` + `customize.toml` + `references/` | installed to `_bmad/fsq/` and the IDE skills folder | The user talks to the agent, runs a menu item, or invites it to party mode |
+| **Persona** | `src/skills/fsq-agent-<x>/SKILL.md` + `customize.toml` + `references/` | installed to the IDE skills folder (`.claude/skills/`, `.agent/skills/`); `_bmad/fsq/` gets only `config.yaml` and `module-help.csv` | The user talks to the agent, runs a menu item, or invites it to party mode |
 | **Worker** | `workers/fsq-<x>.md` | copied to the project's `.claude/agents/` | `bmad-build` hands it a spec, a diff or a definition-of-done check; it runs in a fresh context |
 
 Both layers embed the same `references/expertise.md`, generated from `agents.yaml` (§8), so they cannot drift apart.
@@ -131,7 +131,7 @@ Both layers embed the same `references/expertise.md`, generated from `agents.yam
 | Mode | Host | How specialists run inside `bmad-build` |
 |---|---|---|
 | **Full** | Claude Code | Each specialist runs as its named worker subagent (`.claude/agents/fsq-*`) in a fresh context |
-| **Inline** | Google Antigravity (and, untested, other BMAD-supported tools) | No named workers. The build step loads the specialist's playbook from `{project-root}/_bmad/fsq/<agent>/references/expertise.md` and does the work itself, in a fresh subagent if the host offers generic subagents, otherwise in the main session |
+| **Inline** | Google Antigravity (and, untested, other BMAD-supported tools) | No named workers. The build step loads the specialist's playbook from `{project-root}/{skills_dir}/fsq-agent-<x>/references/expertise.md` (the installed persona skill; `{skills_dir}` is `.agent/skills` in Antigravity, `.claude/skills` in Claude Code) and does the work itself, in a fresh subagent if the host offers generic subagents, otherwise in the main session |
 
 One set of project overrides serves both modes: every instruction in §7 is **host-aware** ("if the named subagent exists, launch it; otherwise run inline"). A project opened in both Claude Code and Antigravity therefore works in both without switching files. Details are in §12.
 
@@ -279,9 +279,9 @@ Forge-Squad/
 │   ├── check_skills.py             # --ide claude-code | antigravity
 │   └── sync_skills.py              # copies referenced skills to another IDE's skills folder (§12.3)
 ├── src/                            # what the BMAD installer copies
-│   ├── module.yaml
-│   ├── module-help.csv
-│   └── skills/
+│   └── skills/                     # common parent of the marketplace skills → module files live here (§2 item 2a)
+│       ├── module.yaml
+│       ├── module-help.csv
 │       └── fsq-agent-<x>/
 │           ├── SKILL.md
 │           ├── customize.toml
@@ -344,14 +344,14 @@ If `domain` is a list, run the mapped specialists one after another in the liste
 telling each which spec tasks are theirs and passing it the previous specialist's report.
 For each specialist:
 - FULL MODE — if a subagent named exactly that specialist is available (Claude Code: `.claude/agents/<name>.md`), launch it with no prior conversation context.
-- INLINE MODE — otherwise, launch a generic subagent with no prior context if the host has one (else continue in this session), and prepend to the prompt: "First read `{project-root}/_bmad/fsq/fsq-agent-<role>/references/expertise.md` completely and follow it as your playbook", where <role> is the specialist name without the `fsq-` prefix.
+- INLINE MODE — otherwise, launch a generic subagent with no prior context if the host has one (else continue in this session), and prepend to the prompt: "First read `{project-root}/{skills_dir}/fsq-agent-<role>/references/expertise.md` completely and follow it as your playbook", where <role> is the specialist name without the `fsq-` prefix and `{skills_dir}` is the project's IDE skills folder that holds the installed `fsq-agent-*` skills: `.claude/skills` (Claude Code), `.agent/skills` (Antigravity), `.agents/skills` (Antigravity CLI). Use whichever of these folders contains `fsq-agent-<role>/`.
 Prompt:
 > Read {spec_file} fully and implement your tasks — the spec is the sole source of truth. Load every file listed in its frontmatter `context:` before you start.
 > When done, report what you changed, how you verified it, and anything left incomplete or risky.
 """
 ```
 
-**Host-aware rule (applies to §7.3 and §7.4 too):** wherever an instruction says *"Launch the `fsq-<x>` subagent"*, `build.py` renders the full-mode and inline-mode pair shown above. Inline mode uses the playbook `{project-root}/_bmad/fsq/fsq-agent-<x>/references/expertise.md`. The examples below show the short form for readability.
+**Host-aware rule (applies to §7.3 and §7.4 too):** wherever an instruction says *"Launch the `fsq-<x>` subagent"*, `build.py` renders the full-mode and inline-mode pair shown above. Inline mode uses the playbook `{project-root}/{skills_dir}/fsq-agent-<x>/references/expertise.md`, with `{skills_dir}` resolved as in §7.2. The examples below show the short form for readability.
 
 ### 7.3 Specialist review layers
 
@@ -473,7 +473,7 @@ Rules:
 - A menu item may carry `hosts: [claude-code]` when its skill needs Claude Code-only tools. The default is all hosts (§12.4).
 - 6–12 menu items per agent.
 
-### 8.2 `src/module.yaml`
+### 8.2 `src/skills/module.yaml`
 
 ```yaml
 code: fsq
@@ -515,7 +515,7 @@ agents:
 
 `build.py` regenerates the `skills` list from `agents.yaml`.
 
-### 8.4 `src/module-help.csv`
+### 8.4 `src/skills/module-help.csv`
 
 It uses the same 13 columns as BMAD's `src/bmm-skills/module-help.csv`, with one row per agent:
 
