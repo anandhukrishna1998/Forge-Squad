@@ -585,7 +585,7 @@ skills: {{worker.skills | join(", ")}}
 | Id | Requirement |
 |---|---|
 | NFR-1 | **Update-safe within v6.12.x:** `npx bmad-method install --action quick-update` on any v6.12.x bug-fix release must leave Forge Squad agents and `_bmad/custom/` working with no manual edits. Moving to v7 is out of scope for this requirement and is handled as a planned migration (§11.1) |
-| NFR-2 | **Context budget:** persona activation adds ≤ 15 KB (SKILL.md + expertise.md). Workers preload ≤ 5 skills |
+| NFR-2 | **Context budget:** persona activation adds ≤ 15 KB (SKILL.md + expertise.md). Workers preload ≤ 5 skills. Sizes in this spec use KB = 1,024 bytes (Sam's skeleton activation is 15,271 bytes, so the margin is thin) |
 | NFR-3 | **Reproducible:** every vendored file is pinned by commit and sha256; `make validate` is deterministic |
 | NFR-4 | **Licensing:** every imported file has a provenance header and appears in `THIRD_PARTY_NOTICES.md`. Upstream LICENSE texts live in `licenses/` |
 | NFR-5 | **Trademark:** no "BMad" in product, module or repo names. The README carries the "community module, not affiliated" disclaimer |
