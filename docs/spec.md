@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Status** | Draft v0.1, 2026-11-28 |
-| **Target** | BMad Method **v6.12.4** (stable) with Claude Code |
+| **Target** | BMad Method **v6.12.4** (stable) · **Claude Code** (full mode) · **Google Antigravity** (inline mode, §12) |
 | **Module code** | `fsq` (installs to `_bmad/fsq/`) |
 | **Agent skill prefix** | `fsq-agent-*` (persona agents) |
 | **Worker prefix** | `fsq-*` (Claude Code subagents in `.claude/agents/`) |
@@ -43,7 +43,7 @@ BMAD itself is never forked or edited. Forge Squad installs as a separate module
 - Changing BMAD's core workflows or the built-in agents' activation logic.
 - Supporting BMAD v7 (alpha) in v0.x. A v7 build target is planned for when v7 is stable (§11).
 - Autonomous operation without human gates: the user stays the decision-maker on the PRD, architecture and release.
-- Supporting IDEs other than Claude Code in v0.x. The BMAD installer supports others, but skill names and workers here are Claude Code specific.
+- Supporting IDEs other than Claude Code and Google Antigravity in v0.x. The BMAD installer supports about 20 tools; the §12 approach should carry over to others, such as Cursor or Codex, but they are not tested or promised.
 
 ---
 
@@ -83,7 +83,12 @@ Verified on 2026-11-28 against BMAD `v6.12.4` source and the upstream repos at t
 9. **The release lines decide how updates work.** BMAD's README (checked 2026-11-28) says: *"The stable release is v6.12… frozen aside from bug fixes. V7 is in preview alpha… release ETA is mid-November 2026."* The last stable release was v6.12.4 on 2026-10-14. So there are two kinds of future update (§11.1):
    - **v6.12.x bug fixes:** one-command updates. BMAD's docs say updates never touch `_bmad/custom/`, and custom modules are re-read from their recorded source during `quick-update`.
    - **v7:** a migration, not an update. It changes module packaging (`bmod.toml` + `roster.toml` instead of `module.yaml`, as TEA 4.x already uses), the install route (`npx skills add`) and the folder layout.
-10. **Trademark:** BMAD's `TRADEMARK.md` forbids "BMad" in product or module names. It allows "compatible with BMad Method" and "community module". Hence the name *Forge Squad* and code `fsq`.
+10. **The installer supports Antigravity.** BMAD v6.12.4's `tools/installer/ide/platform-codes.yaml` defines:
+    - `antigravity` ("Google Antigravity"): project skills in `.agent/skills`, global skills in `~/.gemini/antigravity/skills`;
+    - `antigravity-cli` ("Antigravity CLI (AGY)"): `.agents/skills`, global `~/.gemini/antigravity-cli/skills`.
+
+    You choose with `--tools`, for example `--tools claude-code,antigravity`. BMAD persona agents are skills, so Forge Squad personas install into Antigravity the same way.
+11. **Trademark:** BMAD's `TRADEMARK.md` forbids "BMad" in product or module names. It allows "compatible with BMad Method" and "community module". Hence the name *Forge Squad* and code `fsq`.
 
 ---
 
@@ -113,6 +118,15 @@ Verified on 2026-11-28 against BMAD `v6.12.4` source and the upstream repos at t
 | **Worker** | `workers/fsq-<x>.md` | copied to the project's `.claude/agents/` | `bmad-build` hands it a spec, a diff or a definition-of-done check; it runs in a fresh context |
 
 Both layers embed the same `references/expertise.md`, generated from `agents.yaml` (§8), so they cannot drift apart.
+
+### 3.3 Host modes
+
+| Mode | Host | How specialists run inside `bmad-build` |
+|---|---|---|
+| **Full** | Claude Code | Each specialist runs as its named worker subagent (`.claude/agents/fsq-*`) in a fresh context |
+| **Inline** | Google Antigravity (and, untested, other BMAD-supported tools) | No named workers. The build step loads the specialist's playbook from `{project-root}/_bmad/fsq/<agent>/references/expertise.md` and does the work itself, in a fresh subagent if the host offers generic subagents, otherwise in the main session |
+
+One set of project overrides serves both modes: every instruction in §7 is **host-aware** ("if the named subagent exists, launch it; otherwise run inline"). A project opened in both Claude Code and Antigravity therefore works in both without switching files. Details are in §12.
 
 ### 3.2 Story lifecycle with Forge Squad
 
@@ -255,7 +269,8 @@ Forge-Squad/
 │   ├── import_sources.py
 │   ├── sanitize.py
 │   ├── build.py
-│   └── check_skills.py
+│   ├── check_skills.py             # --ide claude-code | antigravity
+│   └── sync_skills.py              # copies referenced skills to another IDE's skills folder (§12.3)
 ├── src/                            # what the BMAD installer copies
 │   ├── module.yaml
 │   ├── module-help.csv
@@ -275,7 +290,7 @@ Forge-Squad/
 │   ├── bmad-agent-pm.toml
 │   └── bmad-agent-ux-designer.toml
 ├── scripts/
-│   └── install-into-project.sh     # installs BMAD + TEA + fsq, copies workers and overrides
+│   └── install-into-project.sh     # --ide claude-code|antigravity|both: installs BMAD + TEA + fsq, workers (Claude Code), overrides, skill sync
 ├── tests/                          # pytest for tools/, plus fixture upstream files
 ├── docs/
 │   ├── spec.md                     # this file
@@ -314,17 +329,22 @@ persistent_facts = [
 ]
 
 implementation_handoff = """
-Read the frontmatter of {spec_file}. Map `domain` to a worker:
+Read the frontmatter of {spec_file}. Map `domain` to a specialist:
 python-backend → fsq-python-backend · frontend → fsq-frontend · ui → fsq-ui-designer ·
 ai → fsq-ai-engineer · mcp → fsq-mcp-engineer · agentic → fsq-agentic-architect ·
-anything else or missing → general-purpose.
-If `domain` is a list, launch the mapped workers one after another in the listed order,
-telling each which spec tasks are theirs and passing it the previous worker's report.
-Launch each worker (subagent_type = worker name) with no prior conversation context and this prompt:
+anything else or missing → none (use the default implementation recipe).
+If `domain` is a list, run the mapped specialists one after another in the listed order,
+telling each which spec tasks are theirs and passing it the previous specialist's report.
+For each specialist:
+- FULL MODE — if a subagent named exactly that specialist is available (Claude Code: `.claude/agents/<name>.md`), launch it with no prior conversation context.
+- INLINE MODE — otherwise, launch a generic subagent with no prior context if the host has one (else continue in this session), and prepend to the prompt: "First read `{project-root}/_bmad/fsq/fsq-agent-<role>/references/expertise.md` completely and follow it as your playbook", where <role> is the specialist name without the `fsq-` prefix.
+Prompt:
 > Read {spec_file} fully and implement your tasks — the spec is the sole source of truth. Load every file listed in its frontmatter `context:` before you start.
 > When done, report what you changed, how you verified it, and anything left incomplete or risky.
 """
 ```
+
+**Host-aware rule (applies to §7.3 and §7.4 too):** wherever an instruction says *"Launch the `fsq-<x>` subagent"*, `build.py` renders the full-mode and inline-mode pair shown above. Inline mode uses the playbook `{project-root}/_bmad/fsq/fsq-agent-<x>/references/expertise.md`. The examples below show the short form for readability.
 
 ### 7.3 Specialist review layers
 
@@ -443,6 +463,7 @@ Rules:
 - Menu codes are unique within an agent and 2 letters long.
 - Every agent has a `DW` item when it has a worker.
 - Testers have a `TR` item ("write a test report to `{implementation_artifacts}/test-reports/`").
+- A menu item may carry `hosts: [claude-code]` when its skill needs Claude Code-only tools. The default is all hosts (§12.4).
 - 6–12 menu items per agent.
 
 ### 8.2 `src/module.yaml`
@@ -563,6 +584,7 @@ skills: {{worker.skills | join(", ")}}
 | NFR-5 | **Trademark:** no "BMad" in product, module or repo names. The README carries the "community module, not affiliated" disclaimer |
 | NFR-6 | **Safety:** workers never spawn subagents. Security agents default to read-only analysis. Kai only targets hosts listed in a persistent fact |
 | NFR-7 | **Portability check:** `check_skills.py` reports every missing skill, with the agent and menu code that references it, before install |
+| NFR-8 | **Two hosts, one project:** the same app repo, with the same `_bmad/custom/` overrides, works in Claude Code (full mode) and Google Antigravity (inline mode) with no file switching (§12) |
 
 ---
 
@@ -579,6 +601,11 @@ skills: {{worker.skills | join(", ")}}
 6. `on_complete` writes one report per test type, and Rex returns READY or NEEDS WORK. A failing e2e report produces NEEDS WORK.
 7. After `npx bmad-method install --action quick-update`, criteria 2–6 still pass.
 8. `grep -r requesting_agent src/ workers/` returns nothing, and every `expertise.md` has a provenance header and is ≤ 12 KB.
+9. **Antigravity:** in the same sandbox opened in Google Antigravity (installed with `--tools claude-code,antigravity`):
+   - every persona greets, renders its menu and runs at least one skill item;
+   - a `domain: python-backend` story is built in inline mode, using Priya's playbook;
+   - the AppSec and Test Quality layers run;
+   - Rex returns a verdict.
 
 ---
 
@@ -595,6 +622,9 @@ skills: {{worker.skills | join(", ")}}
 | R7 | BMAD v7 changes the module format (`bmod.toml`, `roster.toml`), the install route and the layout. v6 gets no new features after v6.12 | Planned migration (§11.1): keep `agents.yaml` as source of truth and add `build.py --target v7` once v7 is stable. Agent content doesn't change |
 | R8 | Skills differ across machines | `check_skills.py` before install, with a missing-skill report |
 | R9 | Active security testing against systems the user doesn't own | Kai is optional, read-only by default, and limited to listed hosts |
+| R10 | Antigravity may not support subagents, and the inline fallback may run every specialist in one context | Inline mode loads only one playbook at a time and writes each report to a file before the next specialist starts. Measure in Phase 4B and trim the playbooks if needed |
+| R11 | Antigravity may handle skill-by-name invocation from a BMAD menu differently than Claude Code | Verified in Phase 4B. Fallback: menu `prompt` items that say "read `<skills dir>/<skill>/SKILL.md` and follow it" |
+| R12 | Copied skills may mention Claude Code-only tools (`Skill`, `Agent`, `TaskCreate`, MCP tool names) | `check_skills.py --ide antigravity` warns on them; those skills stay Claude Code-only menu items, marked `hosts: [claude-code]` in `agents.yaml` |
 | Q1 | Should Forge Squad also ship as a plain Claude Code plugin (workers only) for non-BMAD use? | Deferred to v0.2 |
 
 ### 11.1 Update policy: v6.12.x vs v7
@@ -607,3 +637,54 @@ skills: {{worker.skills | join(", ")}}
 **Why build on v6.12.4 now:** it's stable, and v7 is alpha with frequent breaking changes. The cost is that v6 gets no new BMAD features. New features arrive with v7, after the migration above.
 
 **Verification status:** the v6.12.x update behaviour comes from BMAD's documentation and source, not from a tested update. Phase 1 of the implementation plan includes a real `quick-update` run to confirm it (T1.7).
+
+---
+
+## 12. Google Antigravity support
+
+### 12.1 What works the same
+- **Install:** `npx bmad-method@6.12.4 install --directory . --modules bmm,tea --custom-source <forge-squad> --tools antigravity` (or `claude-code,antigravity` for both). BMAD writes the persona skills into `.agent/skills/`.
+- **Personas:** "hey Priya", menus, `bmad-party-mode` and `bmad-help` use BMAD's own activation steps (`resolve_customization.py` via `uv`), which don't depend on the IDE.
+- **Overrides:** `_bmad/custom/*.toml` are read by BMAD's scripts, not by the IDE, so they are shared by both hosts.
+- **Test Architect (Murat)** and the BMAD agents install for Antigravity through the same `--tools` flag.
+
+### 12.2 What differs
+
+| Topic | Claude Code (full mode) | Antigravity (inline mode) |
+|---|---|---|
+| Workers | `.claude/agents/fsq-*.md`, launched by name | Not installed. Specialists run from their playbook file (§3.3, §7.2) |
+| Skills the menus call | Already in `~/.claude/skills` and plugins | Copied by `sync_skills.py` into `~/.gemini/antigravity/skills` (global) or `.agent/skills` (project) |
+| Plugin-prefixed skill names (`design:design-critique`) | Resolved by Claude Code's plugin system | No plugin namespace. `build.py --ide antigravity` renders the **unprefixed** name, and `sync_skills.py` copies the plugin's skill folder under that name. A name collision (two plugins with the same skill name) fails the sync and is listed for a manual rename |
+| Skills that need Claude Code-only tools | Work | Marked `hosts: [claude-code]` in `agents.yaml`. `build.py --ide antigravity` leaves those items out of the menus |
+| Review layers and definition of done | Each in its own named worker | Each in a generic fresh subagent if available, otherwise one after another in the session, writing every report to a file first |
+
+### 12.3 `tools/sync_skills.py`
+- **Input:** the set of skills referenced by `agents.yaml` (menus + worker preloads), minus those marked `hosts: [claude-code]`.
+- **Source:** `~/.claude/skills/<skill>/`, or the plugin's skills folder under `~/.claude/plugins/` for prefixed names.
+- **Target:** `--scope global` writes to `~/.gemini/antigravity/skills/<skill>/` (the default); `--scope project` writes to `<app>/.agent/skills/<skill>/`.
+- **Behaviour:**
+  - copies the whole skill folder (SKILL.md plus its scripts and references) and writes a `.forge-squad-sync` marker holding the source path and a sha256;
+  - skips folders that are already identical;
+  - **never overwrites** a folder without the marker (a skill you installed yourself), and reports it instead;
+  - `--dry-run` lists the planned copies, and `--prune` removes only marked folders that are no longer referenced.
+- **Read before copying:** the sync copies only skills already installed on this machine. It never downloads anything.
+
+### 12.4 Rendering differences in `build.py`
+
+| Flag | Effect |
+|---|---|
+| `--ide claude-code` (default) | Menus keep plugin prefixes; workers are emitted |
+| `--ide antigravity` | Menus use unprefixed names and leave out `hosts: [claude-code]` items; no workers |
+| `--ide both` | One `src/` that works in both hosts. Claude Code-only items get a host-aware `prompt` ("If you are in Claude Code, invoke the X skill; otherwise say it is unavailable here"). Prefixed names become prompts that try the prefixed name, then the unprefixed one |
+
+Because the BMAD installer copies one `src/` for all chosen tools, **projects used in both IDEs are built with `--ide both`.**
+
+### 12.5 Verified vs assumed
+
+| Item | Status |
+|---|---|
+| BMAD installer supports `antigravity` and `antigravity-cli`, with the folders listed in §2 | **Verified** in v6.12.4 source |
+| BMAD personas activate in Antigravity | Assumed (BMAD lists it as a supported platform); confirm in Phase 4B |
+| Antigravity invokes a skill by name from a menu item | **Unverified**; see R11 |
+| Antigravity offers generic subagents | **Unverified**; see R10. Inline mode works either way |
+| Installed custom-module files are readable at `{project-root}/_bmad/fsq/<agent>/references/` | Per BMAD's docs ("What you get" layout); confirm in Phase 1 (T1.6) |

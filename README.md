@@ -1,6 +1,6 @@
 # Forge Squad
 
-A specialist agent squad for [BMad Method](https://github.com/bmad-code-org/BMAD-METHOD) v6: Python backend, frontend, UI, Product Owner, AI/LLM, MCP, agentic, security, and several kinds of testers, installed as a BMAD community module for Claude Code.
+A specialist agent squad for [BMad Method](https://github.com/bmad-code-org/BMAD-METHOD) v6: Python backend, frontend, UI, Product Owner, AI/LLM, MCP, agentic, security, and several kinds of testers, installed as a BMAD community module for Claude Code (full mode) and Google Antigravity (inline mode).
 
 > Community module, compatible with BMad Method v6. Not affiliated with or endorsed by BMad Code, LLC.
 

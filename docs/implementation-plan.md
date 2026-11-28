@@ -15,6 +15,7 @@ This way no tooling gets written against an integration that hasn't been checked
 | 2 | Tooling + all core agents generated from `agents.yaml` | 2 days |
 | 3 | Workers + BMAD wiring (routing, review layers, definition of done) | 1 day |
 | 4 | Pilot app end to end + tuning | 2–3 days |
+| 4B | Google Antigravity support (inline mode, skill sync) | 1–2 days |
 | 5 | Optional agents and extras | +1 day each |
 | 6 | Release v0.1 + maintenance routine | ½ day, then monthly |
 
@@ -206,12 +207,14 @@ This way no tooling gets written against an integration that hasn't been checked
 - **Do:** write `bmad-agent-dev.toml`, `bmad-agent-architect.toml`, `bmad-agent-pm.toml` and `bmad-agent-ux-designer.toml` (spec §4.5), each sparse.
 - **Done when:** each resolves with the added facts and menu items, and the BMAD defaults are still present.
 
-### T3.5 `scripts/install-into-project.sh <app-dir>`
-- **Do:**
+### T3.5 `scripts/install-into-project.sh <app-dir> [--ide claude-code|antigravity|both]`
+- **Do:** with the default `--ide claude-code`:
   1. Run the BMAD install with `--modules bmm,tea --custom-source <forge-squad> --tools claude-code --yes`.
   2. Copy `workers/*.md` to `<app>/.claude/agents/`.
   3. Copy `project-overrides/_bmad/custom/*` to `<app>/_bmad/custom/`, without overwriting existing files; print a diff instead.
   4. Run `check_skills.py`.
+- The `antigravity` and `both` options are added in T4B.4.
+- Write the §7 instructions host-aware from the start (spec §3.3), so the overrides need no rework in Phase 4B.
 - **Done when:** running it on a fresh empty repo produces a working setup equal to the sandbox.
 
 ### T3.6 Wiring acceptance
@@ -266,6 +269,60 @@ If the `when` gates misbehave, rewrite the conditions or move them inside the in
 
 ---
 
+## Phase 4B — Google Antigravity support
+
+See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any failure here is an Antigravity issue and not a general bug.
+
+### T4B.1 Antigravity sandbox
+- **Do:**
+  - Install Google Antigravity and open `.sandbox/app` in it.
+  - Reinstall with `--tools claude-code,antigravity`.
+  - Record the Antigravity version in `docs/environment.md`.
+- **Done when:** `.agent/skills/` contains the BMAD, TEA and `fsq-agent-*` skills, and "hey Amelia" works in Antigravity.
+
+### T4B.2 Probe the unknowns (resolves R10, R11)
+
+| Probe | Record |
+|---|---|
+| "hey Priya" in Antigravity | Greets with icon and menu? |
+| Priya menu item `FA` (skill `fastapi`, unprefixed) after copying it to `.agent/skills/` by hand | Does a menu `skill =` item invoke a skill by name? |
+| Ask Antigravity to "run a fresh subagent that reads X and reports" | Are generic subagents available? Is the context really fresh? |
+| Read `{project-root}/_bmad/fsq/fsq-agent-python-backend/references/expertise.md` | Is the path present after install? (If not, adjust the playbook path in spec §7.2 to the real installed location) |
+
+- **Done when:** results are written to `docs/antigravity-probe.md`, and spec §12.5 is updated from "unverified" to the real outcome.
+
+### T4B.3 `tools/sync_skills.py`
+- **Do:** implement spec §12.3: global and project scope, marker files, no overwrite of unmarked folders, `--dry-run`, `--prune`, and failure on name collisions.
+- **Tests:** a fixture home folder with `~/.claude/skills` and a fake plugin, covering:
+  - a plain copy;
+  - an identical skip;
+  - refusing to overwrite an unmarked folder;
+  - prune;
+  - a collision.
+- **Done when:** `uv run tools/sync_skills.py --ide antigravity --dry-run` lists every referenced skill, and the real run copies them.
+
+### T4B.4 Build and install flags
+- **Do:**
+  - Add `build.py --ide antigravity|both` (spec §12.4) and `check_skills.py --ide antigravity`, which warns on Claude Code-only tool mentions (R12).
+  - Mark the affected menu items `hosts: [claude-code]` in `agents.yaml`.
+  - Extend `install-into-project.sh --ide antigravity|both`: pass `--tools` to match, skip workers for Antigravity-only installs, and run `sync_skills.py`.
+- **Done when:** `make validate` also runs `build --ide both` and a `check --ide antigravity` pass.
+
+### T4B.5 Inline-mode acceptance (spec criterion 9)
+
+| Check | Pass |
+|---|---|
+| Every persona in Antigravity | Greets, renders its menu and runs one skill item |
+| Story `domain: python-backend` → `bmad-build` | Implementation reads Priya's playbook (visible in the transcript) and passes the story's tests |
+| Review step | AppSec and Test Quality findings appear; Iris and Ally follow their `when` gates |
+| `on_complete` | Test reports are written; Rex returns READY or NEEDS WORK |
+| Same repo reopened in Claude Code | Still runs in full mode with named workers (NFR-8) |
+| Context check | Record tokens per story vs Claude Code in `docs/pilot-metrics.md`. If inline mode is over 2× Claude Code, trim the playbooks (R10) |
+
+**Exit gate:** all rows pass. Commit as `feat: Google Antigravity support (inline mode)`.
+
+---
+
 ## Phase 5 — Optional extras (pick as needed)
 
 | Task | What | Done when |
@@ -282,7 +339,7 @@ If the `when` gates misbehave, rewrite the conditions or move them inside the in
 
 ### T6.1 README and release
 - **Do:**
-  - Rewrite `README.md`: what it is; the roster table; prerequisites; one-line install with `install-into-project.sh`; how to customize through `_bmad/custom/fsq-agent-*.toml`; the trademark disclaimer ("community module, compatible with BMad Method v6, not affiliated with BMad Code, LLC"); credits.
+  - Rewrite `README.md`: what it is; the roster table; prerequisites; one-line install with `install-into-project.sh` (Claude Code, Antigravity or both, with the full vs inline mode difference); how to customize through `_bmad/custom/fsq-agent-*.toml`; the trademark disclaimer ("community module, compatible with BMad Method v6, not affiliated with BMad Code, LLC"); credits.
   - Tag `v0.1.0`.
 - **Done when:** a fresh clone, plus the README steps, gives a working install on a second machine or a clean user account (this checks R8 and `check_skills.py`).
 
@@ -335,4 +392,9 @@ If the `when` gates misbehave, rewrite the conditions or move them inside the in
 - [ ] T4.2 Behaviour checks (R1)
 - [ ] T4.3 Cost tuning
 - [ ] T4.4 Fix-ups
+- [ ] T4B.1 Antigravity sandbox
+- [ ] T4B.2 Probe unknowns (R10, R11)
+- [ ] T4B.3 sync_skills.py
+- [ ] T4B.4 Build and install flags
+- [ ] T4B.5 Inline-mode acceptance
 - [ ] T6.1 README + v0.1.0
