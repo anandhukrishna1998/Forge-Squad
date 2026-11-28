@@ -570,6 +570,8 @@ skills: {{worker.skills | join(", ")}}
 - Finish with: files changed · how verified (commands + results) · incomplete or risky items.
 ```
 
+`build.py` adds two contract lines where they apply: review workers (`worker.review: true`, Sam and Iris) get "Read-only: never create, edit or delete files; return findings as text", and workers whose playbook has split files get the location of their on-demand references (`.claude/skills/<agent>/references/`). Persona menus get generated `DW` (host-aware hand-off to the worker) and, for testers, `TR` (write the test report) items unless `agents.yaml` defines them.
+
 `skills:` preloads skills into the subagent. If the installed Claude Code version doesn't support this field, `build.py --no-preload` omits it. `Skill` stays in `tools` either way, so the worker can still call skills by name.
 
 ### 8.7 Sanitization rules (`tools/sanitize.py`)

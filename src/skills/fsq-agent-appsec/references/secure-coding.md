@@ -2,7 +2,13 @@
 <!-- source: wshobson/agents@c96b5f6552dba32e4492307493ee613581430715:plugins/security-scanning/agents/security-auditor.md · MIT · modified: sanitized (S1, S4, S5, S6, S9) -->
 <!-- source: wshobson/agents@c96b5f6552dba32e4492307493ee613581430715:plugins/backend-api-security/agents/backend-security-coder.md · MIT · modified: sanitized (S1, S4, S5, S6, S9) -->
 
-# Authentication, OWASP coverage, output rendering and outbound request security
+# Advanced code review, authentication, OWASP coverage, output rendering and outbound request security
+
+### Advanced Secure Code Review
+- Taint analysis: trace untrusted input from source (HTTP request, file upload, database) to sink (SQL query, command execution, HTML output) through the entire call chain
+- Authentication protocol review: OAuth2/OIDC flow validation, JWT implementation correctness, session management security
+- Cryptographic review: algorithm selection, key management, IV/nonce handling, padding oracle prevention, timing attack resistance
+- Concurrency security: race conditions in authentication checks, TOCTOU bugs in file operations, double-spend in transaction processing
 
 ## OWASP & Vulnerability Management
 

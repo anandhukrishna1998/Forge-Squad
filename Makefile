@@ -13,7 +13,7 @@ sanitize:
 	$(UV) run tools/sanitize.py --check
 
 build:
-	@echo "build: not implemented yet (T2.4)"
+	$(UV) run tools/build.py
 
 check:
 	@echo "check: not implemented yet (T2.5)"

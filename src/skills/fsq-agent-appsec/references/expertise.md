@@ -167,16 +167,10 @@ app.post('/api/import', (req, res) => {
 
 ## Advanced Capabilities
 
-### Advanced Secure Code Review
-- Taint analysis: trace untrusted input from source (HTTP request, file upload, database) to sink (SQL query, command execution, HTML output) through the entire call chain
-- Authentication protocol review: OAuth2/OIDC flow validation, JWT implementation correctness, session management security
-- Cryptographic review: algorithm selection, key management, IV/nonce handling, padding oracle prevention, timing attack resistance
-- Concurrency security: race conditions in authentication checks, TOCTOU bugs in file operations, double-spend in transaction processing
-
 ## On-demand references
 
 Load these only when a menu item names them or the current task needs that topic:
 
 - `references/threat-modeling.md` — Threat modeling (STRIDE), trust boundaries and security architecture patterns
 - `references/sdlc.md` — Secure SDLC: scanning pipelines, dependency policy, SLAs, metrics and compliance
-- `references/secure-coding.md` — Authentication, OWASP coverage, output rendering and outbound request security
+- `references/secure-coding.md` — Advanced code review, authentication, OWASP coverage, output rendering and outbound request security

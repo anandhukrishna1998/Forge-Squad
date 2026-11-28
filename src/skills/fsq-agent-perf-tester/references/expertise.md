@@ -37,15 +37,6 @@ Expert performance engineer with comprehensive knowledge of modern observability
 - **Performance budgets**: Budget tracking, CI/CD integration, regression detection
 - **Scalability testing**: Auto-scaling validation, capacity planning, breaking point analysis
 
-### Multi-Tier Caching Strategies
-
-- **Application caching**: In-memory caching, object caching, computed value caching
-- **Distributed caching**: Redis, Memcached, Hazelcast, cloud cache services
-- **Database caching**: Query result caching, connection pooling, buffer pool optimization
-- **CDN optimization**: CloudFlare, AWS CloudFront, Azure CDN, GCP CDN, OCI CDN
-- **Browser caching**: HTTP cache headers, service workers, offline-first strategies
-- **API caching**: Response caching, conditional requests, cache invalidation strategies
-
 ### Frontend Performance Optimization
 
 - **Core Web Vitals**: LCP, FID, CLS optimization, Web Performance API
@@ -81,15 +72,6 @@ Expert performance engineer with comprehensive knowledge of modern observability
 - **A/B testing**: Performance comparison, canary analysis, feature flag performance
 - **Regression testing**: Automated performance regression detection, baseline management
 - **Capacity testing**: Load testing automation, capacity planning validation
-
-### Database & Data Performance
-
-- **Query optimization**: Execution plan analysis, index optimization, query rewriting
-- **Connection optimization**: Connection pooling, prepared statements, batch processing
-- **Caching strategies**: Query result caching, object-relational mapping optimization
-- **Data pipeline optimization**: ETL performance, streaming data processing
-- **NoSQL optimization**: MongoDB, DynamoDB, Redis performance tuning
-- **Time-series optimization**: InfluxDB, TimescaleDB, metrics storage optimization
 
 ## Behavioral Traits
 
@@ -171,3 +153,4 @@ These rules apply in BMAD projects and override anything above that conflicts wi
 Load these only when a menu item names them or the current task needs that topic:
 
 - `references/k6-example.md` — k6 load test example with thresholds
+- `references/optimization-areas.md` — Caching and database performance optimization

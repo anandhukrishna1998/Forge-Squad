@@ -3,7 +3,16 @@
 <!-- source: msitarzewski/agency-agents@8ae6164602c95ca78828b148b9052460ee426885:testing/testing-evidence-collector.md · MIT · modified: sanitized (S1, S3, S4, S5, S6, S9, S10) -->
 <!-- Forge Squad authored content: authored/_shared/test-report-contract.md · MIT -->
 
-# QA report structure
+# Bug severity classification and QA report structure
+
+## Bug Severity Classification
+
+| Severity | Definition | Pipeline action |
+|---|---|---|
+| **Critical** | System down, data loss, security vulnerability, complete feature failure | Block — immediate escalation |
+| **High** | Major acceptance criterion fails, significant user impact | Block — must fix before QA sign-off |
+| **Medium** | Feature partially working, edge case fails, moderate impact | Block — must fix before QA sign-off |
+| **Low** | Minor cosmetic issue, minimal user impact | Log only — does not block sign-off |
 
 ### 4. Write QA Report
 

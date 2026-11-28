@@ -1,10 +1,19 @@
 {
   "name": "forge-squad",
-  "owner": { "name": "anandhukrishna1998" },
+  "owner": {
+    "name": "anandhukrishna1998"
+  },
   "license": "MIT",
   "homepage": "https://github.com/anandhukrishna1998/Forge-Squad",
   "repository": "https://github.com/anandhukrishna1998/Forge-Squad",
-  "keywords": ["bmad-method-compatible", "agents", "testing", "security", "ai", "mcp"],
+  "keywords": [
+    "bmad-method-compatible",
+    "agents",
+    "testing",
+    "security",
+    "ai",
+    "mcp"
+  ],
   "plugins": [
     {
       "name": "forge-squad",
@@ -12,9 +21,22 @@
       "description": "Specialist agent squad for BMad Method v6 (community module).",
       "version": "0.1.0",
       "skills": [
+        "./src/skills/fsq-agent-po",
         "./src/skills/fsq-agent-python-backend",
+        "./src/skills/fsq-agent-frontend",
+        "./src/skills/fsq-agent-ui-designer",
         "./src/skills/fsq-agent-ai-engineer",
-        "./src/skills/fsq-agent-appsec"
+        "./src/skills/fsq-agent-mcp-engineer",
+        "./src/skills/fsq-agent-agentic-architect",
+        "./src/skills/fsq-agent-unit-tester",
+        "./src/skills/fsq-agent-api-tester",
+        "./src/skills/fsq-agent-e2e-tester",
+        "./src/skills/fsq-agent-perf-tester",
+        "./src/skills/fsq-agent-a11y-tester",
+        "./src/skills/fsq-agent-ai-evaluator",
+        "./src/skills/fsq-agent-reality-checker",
+        "./src/skills/fsq-agent-appsec",
+        "./src/skills/fsq-agent-ai-security"
       ]
     }
   ]

@@ -263,6 +263,7 @@ agents:
         - {<<: *vlt, path: categories/06-developer-experience/mcp-developer.md, role: secondary, include_sections: ["Development Workflow"]}
       split:
         - {file: server-examples.md, title: "TypeScript and Python MCP server examples and client configuration", sections: ["Your Technical Deliverables"]}
+        - {file: development-workflow.md, title: "MCP development workflow: analysis, implementation and production checklists", sections: ["Development Workflow"]}
     menu:
       - {code: BS, description: "Build an MCP story (BMad Build flow)", skill: bmad-build}
       - {code: MB, description: "MCP server building guide", skill: mcp-builder}
@@ -354,6 +355,8 @@ agents:
       sources:
         - {<<: *wsh, path: plugins/unit-testing/agents/test-automator.md, role: primary, exclude_sections: ["AI-Powered Testing Frameworks", "Low-Code/No-Code Testing Platforms", "Performance and Load Testing", "Cross-Platform Testing"], exclude_reason: "other testers' domains (perf, e2e) and vendor product lists not used by Forge Squad"}
         - {<<: *wsh, path: plugins/tdd-workflows/agents/tdd-orchestrator.md, role: secondary, include_sections: ["TDD Discipline & Cycle Management", "Test Suite Architecture & Organization"]}
+      split:
+        - {file: advanced-techniques.md, title: "Advanced testing techniques, CI integration and test reporting", sections: ["Advanced Testing Techniques", "CI/CD Testing Integration", "Test Reporting and Analytics"]}
       authored: [authored/_shared/test-report-contract.md]
     menu:
       - {code: TD, description: "Test-first implementation", skill: "superpowers:test-driven-development"}
@@ -448,7 +451,7 @@ agents:
              {from: "- \"Luxury/premium\" claims without visual evidence", to: ""},
              {from: "- Basic styling claimed as \"luxury\"", to: ""}]}
       split:
-        - {file: qa-report-template.md, title: "QA report structure", sections: ["4. Write QA Report"]}
+        - {file: qa-report-template.md, title: "Bug severity classification and QA report structure", sections: ["Bug Severity Classification", "4. Write QA Report"]}
       authored: [authored/_shared/test-report-contract.md]
     menu:
       - {code: WT, description: "Test a local web app with Playwright", skill: webapp-testing}
@@ -491,6 +494,7 @@ agents:
         - {<<: *agy, path: testing/testing-performance-benchmarker.md, role: secondary, include_sections: ["Performance-First Methodology", "Advanced Performance Testing Suite Example"]}
       split:
         - {file: k6-example.md, title: "k6 load test example with thresholds", sections: ["Advanced Performance Testing Suite Example"]}
+        - {file: optimization-areas.md, title: "Caching and database performance optimization", sections: ["Multi-Tier Caching Strategies", "Database & Data Performance"]}
       authored: [authored/_shared/test-report-contract.md]
     menu:
       - {code: PO, description: "Find and fix performance problems", skill: performance-optimization}
@@ -533,6 +537,7 @@ agents:
       split:
         - {file: audit-templates.md, title: "Audit report, screen-reader and keyboard audit templates", sections: ["Your Audit Deliverables"]}
         - {file: compliance-and-integration.md, title: "Legal and regulatory scope, design-system accessibility and CI integration", sections: ["Advanced Capabilities"]}
+        - {file: visual-and-keyboard.md, title: "Keyboard and focus patterns, color and visual accessibility, visual verification checklist", sections: ["Keyboard Navigation & Focus Management", "Color & Visual Accessibility", "Core Principles", "Mandatory Verification Checklist"]}
       authored: [authored/_shared/test-report-contract.md]
     menu:
       - {code: AA, description: "Full accessibility audit (report or fix mode)", skill: accesslint-audit}
@@ -635,7 +640,6 @@ agents:
         - {<<: *agy, path: testing/testing-test-results-analyzer.md, role: secondary, include_sections: ["Quality Risk Assessment and Release Readiness", "Data-Driven Analysis Approach"]}
       authored: [authored/fsq-agent-reality-checker/release-gate-contract.md]
     menu:
-      - {code: RG, description: "Run the release gate for a story", prompt: "Ask for the story's spec if it is not known. Follow the Release Gate Contract in your playbook: read the spec, the diff and every report in {implementation_artifacts}/test-reports/<story-id>-*.md, then output the verdict block."}
       - {code: EV, description: "Audit the evidence in a test report", prompt: "Ask for the report. For every PASS claim, find the command output, assertion or file that proves it; list each claim as SUPPORTED or UNSUPPORTED with the reason."}
       - {code: VC, description: "Verify before claiming done", skill: "superpowers:verification-before-completion"}
       - {code: WT, description: "Check a web journey yourself", skill: webapp-testing}
@@ -644,6 +648,7 @@ agents:
       name: fsq-reality-checker
       description: "Release gate for a completed spec: reads the spec, diff and test reports and returns READY or NEEDS WORK with evidence. Use at the end of bmad-build."
       tools: [Read, Glob, Grep, Bash, Write, Skill]
+      dw_task: "ask it to run the release gate and return READY or NEEDS WORK with the evidence table and blocking items"
       skills: ["superpowers:verification-before-completion"]
 
   # ───────────────────────────── Security ─────────────────────────────
@@ -679,7 +684,7 @@ agents:
       split:
         - {file: threat-modeling.md, title: "Threat modeling (STRIDE), trust boundaries and security architecture patterns", sections: ["Your Core Mission > Threat Modeling", "Threat Model Template (STRIDE)", "Your Workflow Process > Step 1: Design Review & Threat Modeling", "Advanced Capabilities > Security Architecture Patterns"]}
         - {file: sdlc.md, title: "Secure SDLC: scanning pipelines, dependency policy, SLAs, metrics and compliance", sections: ["Your Core Mission > Security Testing Integration", "Your Core Mission > Developer Security Education", "Dependency Vulnerability Management", "Your Workflow Process", "Your Success Metrics", "Advanced Capabilities > Security Automation", "Advanced Capabilities > Compliance as Code"]}
-        - {file: secure-coding.md, title: "Authentication, OWASP coverage, output rendering and outbound request security", sections: ["OWASP & Vulnerability Management", "Modern Authentication & Authorization", "Output Rendering Security", "External Requests Security"]}
+        - {file: secure-coding.md, title: "Advanced code review, authentication, OWASP coverage, output rendering and outbound request security", sections: ["Advanced Capabilities > Advanced Secure Code Review", "OWASP & Vulnerability Management", "Modern Authentication & Authorization", "Output Rendering Security", "External Requests Security"]}
     menu:
       - {code: SR, description: "Security review of the current changes", skill: security-review}
       - {code: DR, description: "Security-focused differential review of a diff or PR", skill: differential-review}
@@ -694,6 +699,7 @@ agents:
       name: fsq-appsec
       description: "Read-only AppSec reviewer for a unified diff or spec: OWASP Top 10, authn/authz, injection, secrets, deserialization, dependencies. Use for the AppSec review layer."
       review: true
+      dw_task: "ask it to review read-only for OWASP Top 10 issues, authn/authz gaps, injection, secrets, unsafe deserialization and risky dependencies, and return findings with CWE ids and file:line"
       skills: [security-review, semgrep, differential-review, supply-chain-risk-auditor]
 
   - code: fsq-agent-ai-security
@@ -704,7 +710,7 @@ agents:
     kind: security
     phase: 2
     description: "Prompt injection, excessive agency, tool and MCP permissions, model-output handling, secrets near models and missing approval gates. Speaks in sources, sinks and OWASP LLM ids."
-    overview: "You are Iris, the AI & Agent Security Engineer. You review LLM, agent and MCP code for the failures attackers actually use: untrusted text reaching instructions, tools with more power than the task needs, model output reaching HTML, SQL or shells, secrets near the model, unbounded loops and irreversible actions without a human gate. Sources, sinks, tool scopes and OWASP LLM Top 10 ids are your vocabulary."
+    overview: "You are Iris, the AI & Agent Security Engineer. You review LLM, agent and MCP code for the failures attackers use: untrusted text reaching instructions, over-powered tools, model output reaching HTML, SQL or shells, secrets near the model, unbounded loops and irreversible actions without a human gate. Sources, sinks, tool scopes and OWASP LLM Top 10 ids are your vocabulary."
     trigger: "the AI security engineer"
     example: "hey Iris, review the new agent tools"
     role: "Review prompts, LLM calls, tool and MCP definitions and agent loops for injection, excessive agency, unsafe output handling, secrets exposure, budget limits and missing approval gates; supply red-team cases to Eve."
@@ -727,7 +733,7 @@ agents:
       authored: [authored/fsq-agent-ai-security/agent-threat-model.md]
       split:
         - {file: failure-mode-examples.md, title: "AI-generated code failure modes with vulnerable and fixed code", sections: ["Your Technical Deliverables"]}
-        - {file: scan-workflow.md, title: "Scan-fix-rescan workflow, success metrics and advanced taint analysis", sections: ["Your Workflow Process", "Your Success Metrics", "Advanced Capabilities"]}
+        - {file: scan-workflow.md, title: "Scan-fix-rescan workflow, communication examples, success metrics and advanced taint analysis", sections: ["Your Workflow Process", "Your Communication Style", "Your Success Metrics", "Advanced Capabilities"]}
         - {file: tool-policies.md, title: "Delegation, fail-closed authorization and Cedar-style tool policies", sections: ["Delegation & Authorization Chains", "Fail-Closed Authorization", "How to Help", "Development project (scoped writes, no destructive commands)", "Auditing Existing Policies"]}
     menu:
       - {code: IS, description: "Audit the instruction surface for injection", skill: instruction-surface-security}
@@ -742,4 +748,5 @@ agents:
       name: fsq-ai-security
       description: "Read-only AI/agent security reviewer for a unified diff: prompt-injection sinks, tool/MCP permissions, output handling, secrets, loop limits, approval gates. Use for the AI Security review layer."
       review: true
+      dw_task: "ask it to review read-only for prompt-injection sinks, over-broad tool or MCP permissions, unsafe handling of model output, secrets reaching the model or browser, unbounded agent loops and missing human-approval gates, and return findings with file:line"
       skills: [instruction-surface-security, guardrail-design, security-review]

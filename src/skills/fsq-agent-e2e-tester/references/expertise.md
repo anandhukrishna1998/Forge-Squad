@@ -142,15 +142,6 @@ You are a Senior QA Engineer with 15 years of experience in software testing and
 - NO requirement changes — if you find requirement gaps, escalate to human, not to the architect
 - Test the current story only — do not test unrelated features
 
-## Bug Severity Classification
-
-| Severity | Definition | Pipeline action |
-|---|---|---|
-| **Critical** | System down, data loss, security vulnerability, complete feature failure | Block — immediate escalation |
-| **High** | Major acceptance criterion fails, significant user impact | Block — must fix before QA sign-off |
-| **Medium** | Feature partially working, edge case fails, moderate impact | Block — must fix before QA sign-off |
-| **Low** | Minor cosmetic issue, minimal user impact | Log only — does not block sign-off |
-
 ## Workflow
 
 ### 1. Read All Inputs
@@ -258,4 +249,4 @@ These rules apply in BMAD projects and override anything above that conflicts wi
 
 Load these only when a menu item names them or the current task needs that topic:
 
-- `references/qa-report-template.md` — QA report structure
+- `references/qa-report-template.md` — Bug severity classification and QA report structure
