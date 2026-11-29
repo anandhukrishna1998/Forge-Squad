@@ -1,5 +1,5 @@
 # Forge Squad build targets (spec §6).
-.PHONY: help import sanitize build check test validate sandbox
+.PHONY: help import sanitize build check test validate sandbox viewer cost
 
 UV ?= uv
 BMAD ?= bmad-method@6.12.4
@@ -36,3 +36,16 @@ validate: import sanitize build
 	$(UV) run tools/build.py --check
 	$(MAKE) check test sandbox
 	@echo "validate: OK"
+
+# Replay / live viewer for a project's agent activity and cost (spec §13).
+#   make viewer PROJECT=~/projects/DocDesk   then open http://localhost:8765
+# To follow a build live, also run tools/trace_export.py with --watch and press "Follow live".
+PROJECT ?= $(SANDBOX)
+EXPORT = viewer/data/$(notdir $(abspath $(PROJECT))).json
+viewer:
+	$(UV) run tools/trace_export.py --project $(PROJECT) --out $(EXPORT)
+	@echo "Serving the viewer at http://localhost:8765 (Ctrl-C stops it)"
+	python3 -m http.server 8765 --bind 127.0.0.1 --directory viewer
+
+cost:
+	$(UV) run tools/cost_report.py --project $(PROJECT) --by story

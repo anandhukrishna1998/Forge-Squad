@@ -710,3 +710,32 @@ Because the BMAD installer copies one `src/` for all chosen tools, **projects us
 | Antigravity invokes a skill by name from a menu item | **Unverified**; see R11 |
 | Antigravity offers generic subagents | **Unverified**; see R10. Inline mode works either way |
 | Installed custom-module files are readable at `{project-root}/_bmad/fsq/<agent>/references/` | **False** (probe install, 2026-11-28). Skill folders are moved into the IDE skills folder; `_bmad/fsq/` keeps only `config.yaml` and `module-help.csv`. See §2 item 2a |
+
+---
+
+## 13. Activity viewer and cost tracking
+
+Added 2026-11-29 at the maintainer's request: see what each agent is doing, and what a project costs.
+
+### 13.1 Data source
+Claude Code already records everything needed, per project, in `~/.claude/projects/<project path with "/" and "." replaced by "-">/`:
+- `<session>.jsonl`: the main thread, with token usage per message and a `cost-state` record holding Claude Code's own `totalCostUSD` and per-model `modelUsage`;
+- `<session>/subagents/agent-<id>.meta.json`: the worker type (`agentType`, for example `fsq-python-backend`), the task description and whether it finished;
+- `<session>/subagents/agent-<id>.jsonl`: that agent's prompt, tool calls, files written, token usage and final report.
+
+No hooks or extra logging are needed, and the same data covers interactive sessions and headless runs. `tools/telemetry.py` reads it (read-only).
+
+### 13.2 Cost model
+- **Session cost** is Claude Code's own `totalCostUSD` (list prices; on a subscription it is the API-equivalent value, not a bill).
+- **Per-agent cost** is an estimate. Per-token rates for input, output, cache reads and 5-minute/1-hour cache writes are fitted by non-negative least squares to the sessions' own `modelUsage.costUSD`, so no prices are hard-coded. Each agent's tokens are priced with those rates, then scaled so the main thread plus all agents add up exactly to the session total. On the Phase 3 builds the fit reproduced both session totals to the cent ($4, $20, $0.20, $5 and $8 per million tokens).
+- `tools/cost_report.py --project <app> --by story|agent|kind|session` prints the breakdown; `make cost PROJECT=<app>` is the short form.
+
+### 13.3 Viewer
+- `tools/trace_export.py --project <app> [--watch]` writes `viewer/data/<name>.json` (git-ignored: it contains prompts and paths) and lists it in `viewer/data/index.json`. `--watch` re-exports every 3 seconds during a build.
+- `viewer/index.html` is a self-contained page (no build step; served with `make viewer PROJECT=<app>` at `http://localhost:8765`):
+  - a sessions rail (builds, planning, persona chats) with cost and duration;
+  - **the floor**: every agent of a build as an illustrated character (procedural SVG per persona, gear by role), standing in four stations (Prepare, Build, Review, Done), joined by conduits through junctions; sequential hand-offs (Priya → Ada) are drawn as arcs;
+  - a replay: play, scrub and speed controls; agents light up while working, show their current tool call, and are flagged red when their report says FAIL or NEEDS WORK; a "now" line shows what the build lead said or who is working;
+  - click an agent for a drawer with its task, cost and token split, working time, files changed, an ordered list of its tool calls, its report and its prompt;
+  - cost ledger: who spent what in the session, and project spend by work item;
+  - "Follow live" reloads the export every 3 seconds; light and dark themes; works down to phone width.

@@ -333,6 +333,7 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 | T5.3 gstack review layer | If gstack is installed (use a separate browser profile), add the `fsq-gstack-review` and `fsq-gstack-qa` layers | They run on the pilot without breaking the other layers |
 | T5.4 DevOps agent | Import wshobson `cicd-automation/agents/deployment-engineer.md` as Dex 🚀 | Writes a CI workflow for the pilot |
 | T5.5 Plain-plugin build | `build.py --target plugin` writes a Claude Code plugin containing only the workers, for non-BMAD use (spec Q1) | Installs with `claude plugin install` and the workers work standalone |
+| T5.6 Activity viewer and cost tracking (spec §13) | `tools/telemetry.py`, `tools/cost_report.py`, `tools/trace_export.py`, `viewer/index.html`, `make viewer` / `make cost`. Requested by the maintainer during Phase 4 | Cost report matches Claude Code's session totals; the viewer replays the Phase 3 builds with every agent, its activity and cost; works in light, dark and at phone width |
 
 ---
 
@@ -398,4 +399,5 @@ See spec §3.3 and §12. Prerequisite: Phase 4 has passed in Claude Code, so any
 - [ ] T4B.3 sync_skills.py
 - [ ] T4B.4 Build and install flags
 - [ ] T4B.5 Inline-mode acceptance
+- [x] T5.6 Activity viewer and cost tracking
 - [ ] T6.1 README + v0.1.0
