@@ -119,3 +119,9 @@ def test_transcript_folder_name():
     from pathlib import Path
     assert t.project_transcripts(Path("/Users/me/projects/Forge-Squad/.sandbox/app"), home=Path("/h")) == \
         Path("/h/.claude/projects/-Users-me-projects-Forge-Squad--sandbox-app")
+
+
+def test_cost_report_json_builds_only_total(tmp_path, capsys):
+    tdir, costs = make_project(tmp_path)
+    assert cost_report.main(["--project", str(tmp_path / "app"), "--transcripts", str(tdir), "--builds-only", "--json"]) == 0
+    assert abs(json.loads(capsys.readouterr().out)["total"] - costs["s1"]) < 1e-9

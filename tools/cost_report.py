@@ -75,7 +75,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"No Claude Code sessions found in {data['transcripts']}", file=sys.stderr)
         return 1
     if args.json:
-        print(json.dumps({"total": sum(s.cost for s in data["sessions"]),
+        kept = [s for s in data["sessions"] if not args.builds_only or s.kind == "build"]
+        print(json.dumps({"total": sum(s.cost for s in kept),
                           "rows": [dict(zip(["key", "cost", "count", "minutes"], r)) for r in rows_by(data, args.by, args.builds_only)]},
                          indent=2, ensure_ascii=False))
     else:
